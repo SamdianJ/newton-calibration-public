@@ -75,7 +75,8 @@ REFERENCE_NUMERIC = {
 }
 REFERENCE_REFINEMENTS = (
     {"discretization": {"segment_length_m": DISCRETIZATION["segment_length_m"] / 2}},
-    {"numeric_settings": {"solver_tolerance": REFERENCE_NUMERIC["solver_tolerance"] / 100}},
+    # tolerance/100 (1e-11) is below float64 round-off for the generalized torques (|grad| stalls near 3e-12)
+    {"numeric_settings": {"solver_tolerance": REFERENCE_NUMERIC["solver_tolerance"] / 10}},
 )
 NEWTON_REFINEMENTS = (
     {"numeric_settings": {"dt": BASE_NUMERIC["dt"] / 2}},

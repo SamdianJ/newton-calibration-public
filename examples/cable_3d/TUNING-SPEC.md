@@ -75,8 +75,11 @@ direction convention from the short cantilevers), roll_030_0 = 0.
 Decision (user, 2026-11-18): fit with the reference rod; Newton at 10 mm is a recorded deployment
 check at the fitted parameters, not a gate.
 
-Reference rod: 10 mm segments, solver tolerance 1e-9. Refinements: segment/2 and tolerance/100;
-gate 0.5 mm per coordinate. Measured at the S2 optimum (0.50 m roll 90): successive differences
+Reference rod: 10 mm segments, solver tolerance 1e-9. Refinements: segment/2 and tolerance/10;
+gate 0.5 mm per coordinate. A first reference run used tolerance/100 (1e-11): the h/2 refinement
+passed (≤ 0.20 mm), but one solve stalled at the float64 round-off floor (|grad| 3.2e-12 vs 3.0e-12)
+and the run ended `rejected_numerics`. At 1e-10 every qualification solve converges and moves
+≤ 2e-6 mm from 1e-9. Measured at the S2 optimum (0.50 m roll 90): successive differences
 0.52 / 0.13 / 0.03 mm for 20 → 10 → 5 → 2.5 mm segments (second order).
 
 Newton SolverVBD findings that led to the decision (float32, CUDA, one RTX 5880 Ada; corrected
