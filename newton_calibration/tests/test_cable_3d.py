@@ -23,7 +23,7 @@ if HAS_JAX:
     import jax.numpy as jnp
 
     from examples.cable_3d.refrod import Rod, from_scipy, solve_static
-    from examples.cable_3d.refrod_asset import ReferenceCableAsset
+    from examples.cable_3d.refrod_asset import ReferenceCable, ReferenceCableAsset
 if HAS_NEWTON:
     from examples.cable_3d.rod import KNOTS, CableModel, StaticCableAsset, knot_names
     from examples.cable_3d.run import BASE_NUMERIC, FIXED
@@ -255,6 +255,54 @@ class ReferenceRod(unittest.TestCase):
         far = dict(p, d0_030=0.2)
         with self.assertRaises(SimulationError):
             asset.create_environment(template, far, settings["a"]).run(np.array([0.0]), seed=0, deadline=None)
+
+
+# A 0.50 m, roll-90 point from the S2 qualification: two stable equilibria about 0.2 m apart.
+_BISTABLE = {
+    "bending_rigidity": 0.001778,
+    "twist_ratio": 0.234035,
+    "roll_050_90": -12.5,
+    "k1_0": -0.060911,
+    "k1_1": 0.34176,
+    "k1_2": 1.180547,
+    "k1_3": 3.782701,
+    "k1_4": 0.313591,
+    "k1_5": 3.818889,
+    "k2_0": -8.776246,
+    "k2_1": 1.097431,
+    "k2_2": -3.550033,
+    "k2_3": -4.794149,
+    "k2_4": -2.931436,
+    "k2_5": -5.089305,
+}
+_NEAR_OPTIMUM = {
+    "bending_rigidity": 0.002997,
+    "twist_ratio": 0.638755,
+    "roll_050_90": -20.0,
+    "k1_0": 1.939089,
+    "k1_1": 2.34176,
+    "k1_2": 3.180547,
+    "k1_3": 5.782701,
+    "k1_4": 2.313591,
+    "k1_5": 5.818889,
+    "k2_0": -6.776246,
+    "k2_1": 3.097431,
+    "k2_2": -1.550033,
+    "k2_3": -2.794149,
+    "k2_4": -0.931436,
+    "k2_5": -3.089305,
+}
+
+
+@unittest.skipUnless(HAS_JAX, "jax not installed (examples.cable_3d needs the rod extra)")
+class ReferenceDeterminism(unittest.TestCase):
+    def test_equilibrium_does_not_depend_on_solve_order(self):
+        common = {"linear_density": 0.04182 / 1.405, "radius": 0.0027, "gravity": 9.81, "roll_reference_deg": -41.7}
+        settings = {"free_length_m": 0.5, "roll_deg": 90, "condition": "050_90"}
+        alone = ReferenceCable(0.01, 1e-9).solve(settings, {**common, **_BISTABLE})[0]
+        after = ReferenceCable(0.01, 1e-9)
+        after.solve(settings, {**common, **_NEAR_OPTIMUM})
+        np.testing.assert_allclose(after.solve(settings, {**common, **_BISTABLE})[0], alone, atol=1e-9)
 
 
 class FactoryTests(unittest.TestCase):

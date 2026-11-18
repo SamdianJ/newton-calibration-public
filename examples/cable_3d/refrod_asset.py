@@ -5,9 +5,11 @@
 
 The rest shape uses the same definition as the Newton adapter (``geometry.rest_strains`` and
 ``geometry.clamp_rotation``). Static equilibrium is solved exactly; there is no settling or drift
-gate. Repeats of one condition share a solve, and each solve starts from the last converged frames
-of the same condition and segment count (a warm start, which cannot change a converged answer
-beyond the solver tolerance). The applied parameters reported back are those used to build the rod.
+gate. Every solve starts from the unloaded rest shape and ramps gravity in fixed stages, so the
+equilibrium branch depends only on the parameters. Some configurations have more than one stable
+equilibrium; warm starts from other candidates' solutions made the branch depend on solve order and
+thread timing, and are not used. Repeats of one condition share a solve through a cache keyed by the
+shape parameters. The applied parameters reported back are those used to build the rod.
 """
 
 import threading
@@ -29,8 +31,7 @@ class ReferenceCable:
         self.segment = float(segment_length)
         self.tol = float(tolerance)
         self.cache = OrderedDict()
-        self.warm = {}
-        self.lock = threading.Lock()  # rollout threads share the cache and warm starts
+        self.lock = threading.Lock()  # rollout threads share the cache
 
     def solve(self, settings, p):
         length = float(settings["free_length_m"])
@@ -41,7 +42,6 @@ class ReferenceCable:
         with self.lock:
             if key in self.cache:
                 return self.cache[key]
-            start = self.warm.get((cond, n))
         rod = Rod(n, length, float(p["linear_density"]), float(p["radius"]), float(p["gravity"]))
         roll = -(float(settings["roll_deg"]) + float(p[f"roll_{cond}"])) + float(p["roll_reference_deg"])
         clamp = clamp_rotation(CLAMP_TANGENT, roll)
@@ -49,26 +49,16 @@ class ReferenceCable:
         qc = jnp.asarray(from_scipy(clamp)[0])
         EI = float(p["bending_rigidity"])
         GJ = EI * float(p["twist_ratio"])
-        q = None
-        if start is not None:
-            try:
-                q = solve_static(rod, start, qc, jnp.asarray(u0), EI, GJ, steps=1, tol=self.tol)
-            except RuntimeError:
-                q = None
-        if q is None:
-            rots, _ = chain(clamp, u0, rod.h)
-            try:
-                q = solve_static(
-                    rod, jnp.asarray(from_scipy(rots)), qc, jnp.asarray(u0), EI, GJ, steps=12, tol=self.tol
-                )
-            except RuntimeError as error:
-                result = SimulationError(f"reference rod: {error}")
-                with self.lock:
-                    self.cache[key] = result
-                return result
+        rots, _ = chain(clamp, u0, rod.h)
+        try:
+            q = solve_static(rod, jnp.asarray(from_scipy(rots)), qc, jnp.asarray(u0), EI, GJ, steps=12, tol=self.tol)
+        except RuntimeError as error:
+            result = SimulationError(f"reference rod: {error}")
+            with self.lock:
+                self.cache[key] = result
+            return result
         result = (np.asarray(rod.nodes(q)), rod.h, length)
         with self.lock:
-            self.warm[(cond, n)] = q
             self.cache[key] = result
             while len(self.cache) > 4096:
                 self.cache.popitem(last=False)

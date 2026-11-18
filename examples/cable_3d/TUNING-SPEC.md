@@ -49,6 +49,11 @@ case: the pinned Newton has no multi-branch Maxwell rod.
   Kirchhoff rod; strain u = log(q_parent⁻¹ q_child); energy (u − u0)ᵀ diag(EI, EI, GJ) (u − u0) / (2l);
   gravity on segment centres. Static equilibrium by Newton's method on the exact Hessian (JAX),
   gravity continuation and line search. No settling, damping or drift gate.
+- Branch selection: every solve starts from the unloaded rest shape and ramps gravity in 12 stages.
+  Some parameter points have two stable equilibria (0.50 m roll 90 at EI 1.8e-3, GJ/EI 0.23: tips
+  0.2 m apart). An earlier version warm-started from other candidates' solutions, which made the
+  branch depend on solve order; the second reference run failed qualification on that (182 mm at one
+  probe point) and the warm start was removed. The measured shapes do not choose the branch.
 - Newton SolverVBD model (`rod.py`, `--solver newton`): same rest-shape definition; joint stiffness
   EI/h and GJ/h (doubled at the clamp), stretch/shear 1e5 N/m; the adapter checks the solver's cached
   rest invariants against the requested shape. Statics relax from a measured-shape guess with
