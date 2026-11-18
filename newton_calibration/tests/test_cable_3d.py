@@ -48,6 +48,19 @@ class Geometry(unittest.TestCase):
         self.assertLess(np.abs(dist[1:] - chord[1:]).max(), 2e-4)
         self.assertLess(abs(np.linalg.norm(np.diff(nodes, axis=0), axis=1).sum() - length), 1e-12)
 
+    def test_varying_rest_curvature_converges_at_second_order(self):
+        # rest curvature varying linearly along the cable: the discrete rest shape must converge at
+        # second order in the segment length (sampling the curvature away from the joint gives first order)
+        length, knots = 0.5, [0.0, 0.5]
+        clamp = clamp_rotation([-1.0, 0.0, 0.0], 30.0)
+        nodes = {}
+        for n in (25, 50, 100):
+            strains = rest_strains(length, n, knots, [2.0, 12.0], [1.0, -3.0])
+            nodes[n] = chain(clamp, strains, length / n)[1]
+        coarse = np.abs(nodes[25] - nodes[50][::2]).max()
+        fine = np.abs(nodes[50] - nodes[100][::2]).max()
+        self.assertGreater(coarse / fine, 3.5)
+
     def test_roll_turns_the_bending_plane(self):
         tips = []
         for roll in (0.0, 90.0):

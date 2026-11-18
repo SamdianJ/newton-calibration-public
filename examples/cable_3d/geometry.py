@@ -8,8 +8,8 @@ Conventions:
 - The clamp frame has +Z along the clamp tangent and +Y as close to world +Y as possible, then
   rotated by the model roll angle about +Z.
 - Rest strain of joint i (parent i-1, child i; parent 0 is the clamp) is the rotation vector
-  u_i = k(sigma_i) * l_i in the parent frame, with l_0 = h/2 and l_i = h otherwise, and sigma the arc
-  distance from the free tip to the segment midpoint. Rest twist is zero.
+  u_i = k(sigma_i) * l_i in the parent frame, with l_0 = h/2 and l_i = h otherwise, and sigma_i the arc
+  distance from the free tip to the centre of the joint's dual cell. Rest twist is zero.
 """
 
 import numpy as np
@@ -29,9 +29,16 @@ def clamp_rotation(tangent, roll_deg, up=(0.0, 1.0, 0.0)):
 
 
 def rest_strains(length, n, knots, k1, k2):
-    """Rest rotation vectors (n, 3) of the n joints for a curvature field on knots (m from the tip)."""
+    """Rest rotation vectors (n, 3) of the n joints for a curvature field on knots (m from the tip).
+
+    Joint i turns the frame across its dual cell: [0, h/2] for the clamp joint, [(i - 1/2) h, (i + 1/2) h]
+    otherwise. The curvature is sampled at the centre of that cell (h/4 and i h from the clamp face),
+    which keeps the discrete rest shape second-order accurate for a varying curvature field.
+    """
     h = length / n
-    sigma = length - (np.arange(n) + 0.5) * h
+    s_joint = np.arange(n) * h
+    s_joint[0] = h / 4
+    sigma = length - s_joint
     k = np.zeros((n, 3))
     k[:, 0] = np.interp(sigma, knots, k1)
     k[:, 1] = np.interp(sigma, knots, k2)
