@@ -8,7 +8,8 @@
 
 Declared protocol (frozen with the thresholds before any holdout result is seen):
 1. All material and rest-shape parameters come unchanged from RUN/candidate_asset.json; numerics,
-   discretization and fixed parameters from RUN/resolved.json.
+   discretization and fixed parameters from RUN/resolved.json. The forward model is the one the run
+   used (reference rod or Newton SolverVBD, from the recorded numeric settings).
 2. The clamp distance of the holdout length follows the tip-band rule: free length minus the
    largest tracked band arc at that length.
 3. Only the per-condition clamp roll correction is fitted (the clamp does not hold roll exactly),
@@ -25,24 +26,41 @@ import numpy as np
 from newton_calibration import SimulationError, Template
 
 from .evidence import experiments, length_key, load_records
-from .rod import CableModel
+
+
+def _shapes(template, specs):
+    """Equilibrium nodes, segment length and free length per (settings, parameters) spec."""
+    if template.numeric_settings.get("solver") == "reference_rod_float64":
+        from .refrod_asset import ReferenceCable  # noqa: PLC0415
+
+        solver = ReferenceCable(
+            template.discretization["segment_length_m"], template.numeric_settings["solver_tolerance"]
+        )
+        return [solver.solve(s, p) for s, p in specs]
+    from .rod import CableModel  # noqa: PLC0415  (Newton and Warp only for this solver)
+
+    model = CableModel(template, specs)
+    nodes = model.solve(deadline=None)
+    return [
+        b if isinstance(b, SimulationError) else (b, rod["h"], rod["length"])
+        for rod, b in zip(model.rods, nodes, strict=True)
+    ]
 
 
 def evaluate(template, params, settings_by_cond, takes_by_cond, rolls_by_cond):
-    """One shared Newton solve: every condition x every candidate roll. Returns errors per take."""
+    """Solve every condition x every candidate roll. Returns point errors per take."""
     specs, index = [], []
     for cond, rolls in rolls_by_cond.items():
         for r in rolls:
             specs.append((settings_by_cond[cond], {**params, f"roll_{cond}": float(r)}))
             index.append((cond, float(r)))
-    model = CableModel(template, specs)
-    nodes = model.solve(deadline=None)
     out = {}
-    for (cond, r), rod, b in zip(index, model.rods, nodes, strict=True):
-        if isinstance(b, SimulationError):
+    for (cond, r), result in zip(index, _shapes(template, specs), strict=True):
+        if isinstance(result, SimulationError):
             out[(cond, r)] = None
             continue
-        arc = np.arange(rod["n"] + 1) * rod["h"]
+        b, h, _ = result
+        arc = np.arange(len(b)) * h
         errs = []
         for exp, s in takes_by_cond[cond]:
             pos = float(params[f"d0_{s['length_key']}"]) + np.asarray(s["band_arcs_m"])
@@ -96,7 +114,7 @@ def main():
     for c in takes_by_cond:
         scored = [(condition_score(res[(c, r)]), r) for r in coarse[c] if res[(c, r)] is not None]
         if not scored:
-            raise SystemExit(f"{c}: no settled equilibrium on the coarse roll grid")
+            raise SystemExit(f"{c}: no converged equilibrium on the coarse roll grid")
         best[c] = min(scored)[1]
     fine = {c: np.clip(best[c] + np.arange(-2.5, 2.51, 0.5), -25.0, 25.0) for c in takes_by_cond}
     res = evaluate(template, params, settings_by_cond, takes_by_cond, fine)

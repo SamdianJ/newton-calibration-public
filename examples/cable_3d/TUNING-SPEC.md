@@ -40,19 +40,24 @@ case: the pinned Newton has no multi-branch Maxwell rod.
 
 ## Model
 
-- Rest strain of joint i: rotation vector k(σ)·lᵢ in the parent frame, k = (k1, k2, 0) linear between
+- Rest strain of joint i: rotation vector k(σᵢ)·lᵢ in the parent frame, k = (k1, k2, 0) linear between
   knots at σ = 0, 0.1, …, 0.5 m from the tip; lᵢ = h/2 for the clamp joint, h otherwise; zero rest twist.
-- SolverVBD caches rest bend/twist from the construction pose; the adapter checks that cache against
-  the requested rest shape for every cable before use.
-- Joint stiffness: bend EI/h, twist GJ/h (doubled at the clamp joint), stretch/shear 1e5 N/m.
-- Static equilibrium: initial guess from the measured shape, then relaxation with bend/twist
-  damping 2e-4 N m² s/rad and kinetic damping (velocities zeroed every block). A drift check
-  (≤ 0.1 mm over the last 0.1 s) rejects unsettled cables.
-- All candidates and conditions of one data split share one Newton model (cables do not interact).
+  σᵢ is the distance from the tip to the centre of joint i's dual cell (h/4 and i·h from the clamp face).
+  An earlier version sampled at the child-segment midpoint; that shifted the field by h/2 and made
+  the rest shape converge only at first order (fixed with a regression test).
+- Forward model for the formal fit: float64 reference rod (`refrod.py`). Inextensible rigid-segment
+  Kirchhoff rod; strain u = log(q_parent⁻¹ q_child); energy (u − u0)ᵀ diag(EI, EI, GJ) (u − u0) / (2l);
+  gravity on segment centres. Static equilibrium by Newton's method on the exact Hessian (JAX),
+  gravity continuation and line search. No settling, damping or drift gate.
+- Newton SolverVBD model (`rod.py`, `--solver newton`): same rest-shape definition; joint stiffness
+  EI/h and GJ/h (doubled at the clamp), stretch/shear 1e5 N/m; the adapter checks the solver's cached
+  rest invariants against the requested shape. Statics relax from a measured-shape guess with
+  numerical bend/twist damping and kinetic damping, then a drift gate.
 
 ## Parameters
 
-Baseline: exploratory fit of an independent float64 reference rod to the same development data.
+Baseline: exploratory fit of the same reference rod to the same development data (dual-cell
+sampling): EI 3.00e-3 N m², GJ/EI 0.64, RMS 5.34 mm; four starts agree.
 
 | Name | Unit | Bounds | Transform |
 |---|---|---|---|
@@ -67,15 +72,23 @@ direction convention from the short cantilevers), roll_030_0 = 0.
 
 ## Numerics and qualification
 
-Current settings: dt 0.25 ms, 80 iterations, kinetic-damping blocks of 1000 steps (250 ms), CUDA graphs of
-50 steps, settle 9 s, drift gate 0.5 mm over the last block. Setup checks: settling 6 s vs 12 s changed
-the equilibrium by ≤ 0.16 mm (0.30 m) and ≤ 0.69 mm (0.50 m).
-Against the reference rod at its optimum: 0.25–1.5 mm RMS at 0.30 m; 1.1–3.2 mm at 0.50 m roll 0/270;
-a converged 3.3–3.9 mm (max 6 mm) at 0.50 m roll 90/180, attributed to the different bend–twist strain
-measures of the two models (DER curvature with transported twist vs rotation vector). Doubling the
-iterations changes them by ≤ 0.3 mm; settling time matters. Large steps (≥ 10 ms) lose bending
-stiffness and are not usable. Refinements in the Template: dt/2, iterations × 2, segment/2;
-tolerance 0.5 mm per coordinate.
+Decision (user, 2026-11-18): fit with the reference rod; Newton at 10 mm is a recorded deployment
+check at the fitted parameters, not a gate.
+
+Reference rod: 10 mm segments, solver tolerance 1e-9. Refinements: segment/2 and tolerance/100;
+gate 0.5 mm per coordinate. Measured at the S2 optimum (0.50 m roll 90): successive differences
+0.52 / 0.13 / 0.03 mm for 20 → 10 → 5 → 2.5 mm segments (second order).
+
+Newton SolverVBD findings that led to the decision (float32, CUDA, one RTX 5880 Ada; corrected
+sampling, three qualification points × eight conditions):
+- 10 mm, iterations 160 → 320: 0.01–1.2 mm; 320 → 640: within 0.5 mm except 0.50 m roll 90
+  (up to 4.3 mm at the optimum).
+- 10 mm, dt 0.25 → 0.125 ms at 320 iterations (same 250 ms reset interval): 0.07–4.5 mm.
+- 5 mm segments: not converged at 320 iterations (16–51 mm from the reference at 0.50 m).
+- 20 mm segments: iterations 80 → 160 still 0.7–3.6 mm.
+- Large steps (≥ 10 ms) lose bending stiffness. Settling 9 s → 18 s changes ≤ 0.45 mm.
+- Cost at 320 iterations: one 8 × 16 generation ~9–10 min.
+The first formal run (Newton, 80 iterations, gate 0.5 mm) ended `rejected_numerics` before search.
 
 ## Evaluation and acceptance
 
@@ -93,13 +106,13 @@ tolerance 0.5 mm per coordinate.
 ## Budget
 
 CMA-ES population 16, initial sigma 0.1 (normalized), seed 42; up to 60 generations or 5 h.
-One generation is one shared Newton solve of 8 conditions × 16 candidates (~2.2 min on one
-RTX 5880 Ada at 9 s settling).
+With the reference rod one generation is 8 conditions × 16 candidates solved on CPU threads.
 
 ## Open items
 
-- The lifecycle's sensitivity anchors put all parameters at 25 % / 75 % of their bounds; an unsettled
-  probe stops the run.
+- The lifecycle's sensitivity anchors put all parameters at 25 % / 75 % of their bounds; a probe whose
+  static solve does not converge stops the run.
+- Newton SolverVBD does not reproduce the converged statics of this cable to 0.5 mm at practical cost.
 - Clamp azimuth and mocap vertical are assumed, not measured.
 - Static EI here is the relaxed (long-time) stiffness of a viscoelastic cable; it does not predict
   release frequency or creep.

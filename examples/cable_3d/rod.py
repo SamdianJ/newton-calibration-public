@@ -28,14 +28,7 @@ from scipy.spatial.transform import Rotation
 
 from newton_calibration import Asset, BatchEnvironment, Environment, SimulationError, Trace
 
-from .geometry import chain, clamp_rotation, initial_curve, rest_strains
-
-KNOTS = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5)  # m from the free tip
-CLAMP_TANGENT = (-1.0, 0.0, 0.0)  # mocap frame: horizontal clamp, free span toward -X
-
-
-def knot_names(prefix):
-    return [f"{prefix}_{i}" for i in range(len(KNOTS))]
+from .geometry import CLAMP_TANGENT, KNOTS, chain, clamp_rotation, initial_curve, knot_names, rest_strains
 
 
 def _quat(rotation):

@@ -16,6 +16,13 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.spatial.transform import Rotation
 
+KNOTS = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5)  # m from the free tip
+CLAMP_TANGENT = (-1.0, 0.0, 0.0)  # mocap frame: horizontal clamp, free span toward -X
+
+
+def knot_names(prefix):
+    return [f"{prefix}_{i}" for i in range(len(KNOTS))]
+
 
 def clamp_rotation(tangent, roll_deg, up=(0.0, 1.0, 0.0)):
     t = np.asarray(tangent, float)

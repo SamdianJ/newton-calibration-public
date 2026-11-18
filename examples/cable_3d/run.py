@@ -6,10 +6,14 @@
 Construction only, unless --run is given:
 
     python -m examples.cable_3d.run --dataset DEV.json --baseline BASELINE.json \
-        --thresholds THRESHOLDS.json --device cuda:0 [--run]
+        --thresholds THRESHOLDS.json [--solver reference|newton] [--run]
+
+The default forward model is the float64 reference rod (``refrod``, CPU): Newton SolverVBD did not
+reach a qualified static equilibrium for this case (see TUNING-SPEC.md). ``--solver newton`` builds
+the same Tuning on SolverVBD; ``newton_check.py`` compares the two at a fitted candidate.
 
 DEV is a processed dataset JSON with the development takes (0.30/0.50 m). BASELINE holds initial
-parameter values, clamp-distance limits and their source. THRESHOLDS holds the approved limits;
+parameter values and their source. THRESHOLDS holds the approved limits;
 there are no defaults. Validation is external (``validate_holdout.py``): the Tuning receives no
 holdout data and finishes as ``unvalidated`` when its training-side checks pass.
 """
@@ -33,7 +37,8 @@ from newton_calibration import (
 )
 
 from .evidence import SCALE_M, condition_key, experiments, load_records
-from .rod import KNOTS, StaticCableAsset, knot_names
+from .geometry import KNOTS, knot_names
+from .refrod_asset import ReferenceCableAsset
 from .validation import ShapeValidator
 
 DEV_LENGTHS = (0.30, 0.50)
@@ -64,10 +69,32 @@ BASE_NUMERIC = {
 }
 DISCRETIZATION = {"segment_length_m": 0.010}
 
+REFERENCE_NUMERIC = {
+    "solver": "reference_rod_float64",
+    "solver_tolerance": 1.0e-9,  # relative generalized-torque norm
+}
+REFERENCE_REFINEMENTS = (
+    {"discretization": {"segment_length_m": DISCRETIZATION["segment_length_m"] / 2}},
+    {"numeric_settings": {"solver_tolerance": REFERENCE_NUMERIC["solver_tolerance"] / 100}},
+)
+NEWTON_REFINEMENTS = (
+    {"numeric_settings": {"dt": BASE_NUMERIC["dt"] / 2}},
+    {"numeric_settings": {"iterations": 2 * BASE_NUMERIC["iterations"]}},
+    {"discretization": {"segment_length_m": DISCRETIZATION["segment_length_m"] / 2}},
+)
 
-def parameter_space(baseline):
-    """Free parameters around the baseline (values from the baseline file, bounds fixed here)."""
+
+def parameter_space(baseline, settings):
+    """Free parameters around the baseline (values from the baseline file, bounds fixed here).
+
+    The clamp-to-first-band distance of each length is bounded by the free length minus the longest
+    tracked band arc of that length, computed from the same experiment settings the rollout uses.
+    """
     b = baseline["parameters"]
+    d0_upper = {}
+    for s in settings.values():
+        key = s["length_key"]
+        d0_upper[key] = min(d0_upper.get(key, math.inf), s["free_length_m"] - s["band_arcs_m"][-1])
     defs = [
         Parameter("bending_rigidity", (1.0e-3, 1.0e-2), b["bending_rigidity"], "N m^2", "log"),
         Parameter("twist_ratio", (0.1, 3.0), b["twist_ratio"], "1", "log"),
@@ -81,8 +108,10 @@ def parameter_space(baseline):
             if key == f"roll_{condition_key(DEV_LENGTHS[0], 0)}":
                 continue  # common roll shift is degenerate with the curvature direction
             defs.append(Parameter(key, (-25.0, 25.0), min(25.0, max(-25.0, b[key])), "deg"))
-    for L, hi in baseline["d0_upper_m"].items():
-        defs.append(Parameter(f"d0_{L}", (0.0, float(hi)), min(float(hi), b[f"d0_{L}"]), "m"))
+    for key, hi in sorted(d0_upper.items()):
+        if hi <= 0:
+            raise ValueError(f"free length {key} is shorter than its tracked band arc; check the dataset")
+        defs.append(Parameter(f"d0_{key}", (0.0, hi), min(hi, max(0.0, b[f"d0_{key}"])), "m"))
     return Parameters(defs)
 
 
@@ -92,7 +121,9 @@ def build_tuning(
     baseline,
     thresholds,
     workspace="workspace/cable-3d",
+    solver="reference",
     device="cuda:0",
+    threads=16,
     batch_size=16,
     sigma=0.1,
     max_generations=60,
@@ -104,30 +135,37 @@ def build_tuning(
         raise ValueError("thresholds file must record approved_by_user: true")
     _, dev = load_records(dataset, card="EXP-01", lengths=DEV_LENGTHS)
     train, settings = experiments(dev, split="development")
-    parameters = parameter_space(base)
+    parameters = parameter_space(base, settings)
     fixed = dict(FIXED, roll_030_0=0.0)
     evidence = Evidence(
         train, (), sources={"dataset": Path(dataset).name, "baseline_source": base.get("source", "unspecified")}
     )
+    if solver == "reference":
+        numeric, refinements = dict(REFERENCE_NUMERIC), REFERENCE_REFINEMENTS
+        asset_type, rollout = ReferenceCableAsset, Rollout(capacity=threads, parameter_rtol=1e-12, parameter_atol=1e-15)
+    elif solver == "newton":
+        from .rod import StaticCableAsset  # noqa: PLC0415  (Newton and Warp only for this solver)
+
+        numeric, refinements = dict(BASE_NUMERIC, device=device), NEWTON_REFINEMENTS
+        asset_type = StaticCableAsset
+        rollout = Rollout(capacity=1, worlds=batch_size, parameter_rtol=2e-5, parameter_atol=1e-9)
+    else:
+        raise ValueError(f"unknown solver {solver!r}; expected 'reference' or 'newton'")
     template = Template(
-        numeric_settings=dict(BASE_NUMERIC, device=device),
+        numeric_settings=numeric,
         discretization=DISCRETIZATION,
         fixed_parameters=fixed,
         experiment_settings=settings,
-        refinements=(
-            {"numeric_settings": {"dt": BASE_NUMERIC["dt"] / 2}},
-            {"numeric_settings": {"iterations": 2 * BASE_NUMERIC["iterations"]}},
-            {"discretization": {"segment_length_m": DISCRETIZATION["segment_length_m"] / 2}},
-        ),
+        refinements=refinements,
         # 0.5 mm per coordinate, mapped into feature units of the smallest-weight channel
         precision_tolerance=0.5e-3 / SCALE_M * math.sqrt(1.0 / len(train) / max(e.reference.size for e in train)),
     )
     tuning = Tuning(
         evidence=evidence,
-        asset=StaticCableAsset(parameters.as_dict(parameters.baseline), config={"knots_m": list(KNOTS)}),
+        asset=asset_type(parameters.as_dict(parameters.baseline), config={"knots_m": list(KNOTS)}),
         evaluator=Evaluator(loss="squared_error"),
         parameters=parameters,
-        rollout=Rollout(capacity=1, worlds=batch_size, parameter_rtol=2e-5, parameter_atol=1e-9),
+        rollout=rollout,
         optimizer=CMAES(batch_size=batch_size, sigma=sigma, seed=42),
         decision=Decision(
             max_trials=batch_size * max_generations,
@@ -149,7 +187,9 @@ def main():
     for name in ("dataset", "baseline", "thresholds"):
         ap.add_argument(f"--{name}", required=True)
     ap.add_argument("--workspace", default="workspace/cable-3d")
-    ap.add_argument("--device", default="cuda:0")
+    ap.add_argument("--solver", choices=("reference", "newton"), default="reference")
+    ap.add_argument("--device", default="cuda:0", help="Newton solver only")
+    ap.add_argument("--threads", type=int, default=16, help="reference solver only: parallel cables")
     ap.add_argument("--run", action="store_true")
     args = ap.parse_args()
     tuning = build_tuning(
@@ -157,7 +197,9 @@ def main():
         baseline=args.baseline,
         thresholds=args.thresholds,
         workspace=args.workspace,
+        solver=args.solver,
         device=args.device,
+        threads=args.threads,
     )
     print(
         "constructed:",

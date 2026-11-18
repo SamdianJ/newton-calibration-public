@@ -13,10 +13,17 @@ import numpy as np
 
 from examples.cable_3d.evidence import experiments, load_records
 from examples.cable_3d.geometry import chain, clamp_rotation, equal_chords, rest_strains
+from examples.cable_3d.run import parameter_space
 from examples.cable_3d.validation import ShapeValidator
-from newton_calibration import Template
+from newton_calibration import SimulationError, Template
 
 HAS_NEWTON = importlib.util.find_spec("newton") is not None and importlib.util.find_spec("warp") is not None
+HAS_JAX = importlib.util.find_spec("jax") is not None
+if HAS_JAX:
+    import jax.numpy as jnp
+
+    from examples.cable_3d.refrod import Rod, from_scipy, solve_static
+    from examples.cable_3d.refrod_asset import ReferenceCableAsset
 if HAS_NEWTON:
     from examples.cable_3d.rod import KNOTS, CableModel, StaticCableAsset, knot_names
     from examples.cable_3d.run import BASE_NUMERIC, FIXED
@@ -160,6 +167,119 @@ class NewtonCable(unittest.TestCase):
         self.assertEqual(tr_a.values.shape, (1, 6))
         # same simulated cable: observed at different arcs, consistent first band
         np.testing.assert_allclose(tr_a.positions[0, 0], tr_b.positions[0, 0], atol=1e-12)
+
+
+def _straight(rod, roll=0.0):
+    clamp = clamp_rotation([-1.0, 0.0, 0.0], roll)
+    rots, _ = chain(clamp, np.zeros((rod.n, 3)), rod.h)
+    return jnp.asarray(from_scipy(clamp)[0]), jnp.asarray(from_scipy(rots))
+
+
+@unittest.skipUnless(HAS_JAX, "jax not installed (examples.cable_3d needs the rod extra)")
+class ReferenceRod(unittest.TestCase):
+    def test_linear_cantilever_sag(self):
+        # tip deflection w L^4 / (8 EI) for a small load; second-order convergence in the segment length
+        EI, L, rho, g = 1e-2, 0.3, 0.03, 0.02
+        errors = []
+        for n in (15, 30, 60):
+            rod = Rod(n, L, rho, 0.0027, g)
+            qc, q0 = _straight(rod)
+            q = solve_static(rod, q0, qc, jnp.zeros((n, 3)), EI, EI, steps=1)
+            tip = float(rod.nodes(q)[-1, 1])
+            errors.append(abs(-tip / (rho * g * L**4 / (8 * EI)) - 1))
+        self.assertLess(errors[-1], 2e-3)
+        self.assertGreater(errors[0] / errors[1], 3.0)
+
+    def test_zero_gravity_keeps_rest_shape_and_roll_is_rigid(self):
+        L, n, EI = 0.2, 40, 3e-3
+        strains = rest_strains(L, n, [0.0, 0.2], [4.0, 9.0], [1.0, -2.0])
+        tips = []
+        for roll in (0.0, 90.0):
+            clamp = clamp_rotation([-1.0, 0.0, 0.0], roll)
+            rots, nodes = chain(clamp, strains, L / n)
+            rod = Rod(n, L, 0.03, 0.0027, 0.0)
+            q = solve_static(
+                rod,
+                jnp.asarray(from_scipy(rots)),
+                jnp.asarray(from_scipy(clamp)[0]),
+                jnp.asarray(strains),
+                EI,
+                0.7 * EI,
+                steps=1,
+            )
+            np.testing.assert_allclose(np.asarray(rod.nodes(q)), nodes, atol=1e-12)
+            tips.append(nodes[-1, 1:])
+        self.assertAlmostEqual(float(np.linalg.norm(tips[0])), float(np.linalg.norm(tips[1])), places=12)
+        self.assertAlmostEqual(float(tips[0] @ tips[1]), 0.0, places=10)
+
+    def test_asset_shares_repeats_and_reports_parameters(self):
+        p = {
+            "bending_rigidity": 3e-3,
+            "twist_ratio": 0.64,
+            "linear_density": 0.0298,
+            "radius": 0.0027,
+            "gravity": 9.81,
+            "roll_reference_deg": -41.7,
+            "roll_030_0": 0.0,
+            "d0_030": 0.002,
+        }
+        for i in range(6):
+            p[f"k1_{i}"], p[f"k2_{i}"] = 3.0, 0.0
+        base = {
+            "seed": 0,
+            "split": "development",
+            "free_length_m": 0.30,
+            "length_key": "030",
+            "roll_deg": 0,
+            "condition": "030_0",
+            "band_arcs_m": [0.0, 0.1, 0.2],
+            "initial_bands_m": [[0, 0, 0]] * 3,
+        }
+        settings = {"a": dict(base), "b": dict(base, seed=1, band_arcs_m=[0.0, 0.05, 0.25])}
+        template = Template(
+            numeric_settings={"solver": "reference_rod_float64", "solver_tolerance": 1e-9},
+            discretization={"segment_length_m": 0.01},
+            fixed_parameters={},
+            experiment_settings=settings,
+        ).freeze()
+        asset = ReferenceCableAsset(p)
+        self.assertFalse(asset.supports_batch)  # threaded rollout parallelizes independent solves
+        env_a = asset.create_environment(template, p, settings["a"])
+        env_b = asset.create_environment(template, p, settings["b"])
+        self.assertEqual(env_a.applied_parameters, p)
+        tr_a = env_a.run(np.array([0.0]), seed=0, deadline=None)
+        tr_b = env_b.run(np.array([0.0]), seed=1, deadline=None)
+        self.assertEqual(len(asset._solvers[(0.01, 1e-9)].cache), 1)  # one solve for both repeats
+        np.testing.assert_allclose(tr_a.positions[0, 0], tr_b.positions[0, 0], atol=1e-15)
+        self.assertLess(tr_a.values[0, -2], -0.05)  # sags under gravity
+        far = dict(p, d0_030=0.2)
+        with self.assertRaises(SimulationError):
+            asset.create_environment(template, far, settings["a"]).run(np.array([0.0]), seed=0, deadline=None)
+
+
+class FactoryTests(unittest.TestCase):
+    def test_clamp_distance_bound_admits_every_take(self):
+        # arcs whose difference to the free length is not representable in a few decimals
+        settings = {
+            f"t{i}": {"length_key": "050", "free_length_m": 0.5, "band_arcs_m": [0.0, 0.2, arc]}
+            for i, arc in enumerate((0.479311489123, 0.4790166, 0.47856))
+        }
+        names = [f"{p}_{i}" for p in ("k1", "k2") for i in range(6)]
+        rolls = [f"roll_{c}" for c in ("030_90", "030_180", "030_270", "050_0", "050_90", "050_180", "050_270")]
+        baseline = {
+            "parameters": {
+                "bending_rigidity": 3e-3,
+                "twist_ratio": 0.6,
+                "d0_050": 0.5,
+                **dict.fromkeys(names + rolls, 0.0),
+            }
+        }
+        space = parameter_space(baseline, settings)
+        i = space.names.index("d0_050")
+        upper = space.bounds[i, 1]
+        for s in settings.values():
+            self.assertLessEqual(upper + s["band_arcs_m"][-1], s["free_length_m"])
+        self.assertEqual(space.baseline[i], upper)
 
 
 class ValidatorTests(unittest.TestCase):
