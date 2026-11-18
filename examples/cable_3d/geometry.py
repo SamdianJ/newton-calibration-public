@@ -1,0 +1,112 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
+# SPDX-License-Identifier: Apache-2.0
+
+"""Rod geometry for a clamped cable with a 3D rest-curvature field. NumPy only.
+
+Conventions:
+- Local +Z of every segment frame is the material tangent (SolverVBD rod convention).
+- The clamp frame has +Z along the clamp tangent and +Y as close to world +Y as possible, then
+  rotated by the model roll angle about +Z.
+- Rest strain of joint i (parent i-1, child i; parent 0 is the clamp) is the rotation vector
+  u_i = k(sigma_i) * l_i in the parent frame, with l_0 = h/2 and l_i = h otherwise, and sigma the arc
+  distance from the free tip to the segment midpoint. Rest twist is zero.
+"""
+
+import numpy as np
+from scipy.interpolate import CubicSpline
+from scipy.spatial.transform import Rotation
+
+
+def clamp_rotation(tangent, roll_deg, up=(0.0, 1.0, 0.0)):
+    t = np.asarray(tangent, float)
+    t = t / np.linalg.norm(t)
+    y = np.asarray(up, float) - (np.asarray(up, float) @ t) * t
+    if np.linalg.norm(y) < 1e-6:
+        raise ValueError(f"up direction {up} is parallel to the clamp tangent {tangent}")
+    y /= np.linalg.norm(y)
+    frame = Rotation.from_matrix(np.column_stack([np.cross(y, t), y, t]))
+    return frame * Rotation.from_rotvec(np.deg2rad(roll_deg) * np.array([0.0, 0.0, 1.0]))
+
+
+def rest_strains(length, n, knots, k1, k2):
+    """Rest rotation vectors (n, 3) of the n joints for a curvature field on knots (m from the tip)."""
+    h = length / n
+    sigma = length - (np.arange(n) + 0.5) * h
+    k = np.zeros((n, 3))
+    k[:, 0] = np.interp(sigma, knots, k1)
+    k[:, 1] = np.interp(sigma, knots, k2)
+    dual = np.full(n, h)
+    dual[0] = h / 2
+    return k * dual[:, None]
+
+
+def chain(clamp, strains, h):
+    """Segment rotations and the n+1 centreline nodes, clamp face at the origin."""
+    rots, current = [], clamp
+    for u in strains:
+        current = current * Rotation.from_rotvec(u)
+        rots.append(current)
+    rots = Rotation.concatenate(rots)
+    tangents = rots.apply([0.0, 0.0, 1.0])
+    nodes = np.vstack([np.zeros(3), np.cumsum(tangents * h, axis=0)])
+    return rots, nodes
+
+
+def equal_chords(points, n, start_tangent=None, dense=4000):
+    """n+1 points with equal chords on a cubic spline through `points`. Returns (points, length)."""
+    p = np.asarray(points, float)
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+    bc = "not-a-knot" if start_tangent is None else ((1, np.asarray(start_tangent, float)), (2, np.zeros(3)))
+    d = CubicSpline(s, p, axis=0, bc_type=bc)(np.linspace(0.0, s[-1], dense))
+    sd = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(d, axis=0), axis=1))]
+
+    def at(u):
+        return np.column_stack([np.interp(u, sd, d[:, c]) for c in range(3)])
+
+    target = np.linspace(0.0, sd[-1], n + 1)
+    out = at(target)
+    for _ in range(50):
+        chord = np.linalg.norm(np.diff(out, axis=0), axis=1)
+        if np.ptp(chord) < 1e-9 * chord.mean():
+            return out, float(chord.sum())
+        target = target + np.r_[0.0, np.cumsum(np.full(n, chord.mean()))] - np.r_[0.0, np.cumsum(chord)]
+        out = at(target)
+    raise RuntimeError(f"equal-chord resampling did not converge (spread {np.ptp(chord):.2e} m)")
+
+
+def transport(nodes, clamp):
+    """Parallel-transported segment rotations along a polyline, starting from the clamp frame."""
+    rots, current = [], clamp
+    prev = clamp.apply([0.0, 0.0, 1.0])
+    for edge in np.diff(nodes, axis=0):
+        t = edge / np.linalg.norm(edge)
+        axis = np.cross(prev, t)
+        angle = np.arctan2(np.linalg.norm(axis), prev @ t)
+        step = (
+            Rotation.from_rotvec(axis / np.linalg.norm(axis) * angle)
+            if np.linalg.norm(axis) > 1e-12
+            else Rotation.identity()
+        )
+        current = step * current
+        rots.append(current)
+        prev = t
+    return Rotation.concatenate(rots)
+
+
+def initial_curve(bands, d0, length, n, clamp):
+    """Initial pose guess from measured band points (m, relative to the first band).
+
+    The clamp face is at the origin; the first band lies d0 along the clamp tangent; the span beyond
+    the last band continues straight. Equilibrium is solved from this guess; it does not enter the
+    rest shape or the result except through the choice of equilibrium branch.
+    """
+    t0 = clamp.apply([0.0, 0.0, 1.0])
+    pts = np.asarray(bands, float) - np.asarray(bands, float)[0] + d0 * t0
+    pts = np.vstack([np.zeros(3), pts]) if d0 > 1e-6 else pts
+    span = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))][-1]
+    if span < length:
+        tail = pts[-1] - pts[-2]
+        pts = np.vstack([pts, pts[-1] + tail / np.linalg.norm(tail) * (length - span)])
+    nodes, _ = equal_chords(pts, n, start_tangent=t0)
+    nodes = nodes * (length / np.sum(np.linalg.norm(np.diff(nodes, axis=0), axis=1)))
+    return nodes, transport(nodes, clamp)
