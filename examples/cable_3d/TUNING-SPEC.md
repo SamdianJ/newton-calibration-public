@@ -120,7 +120,15 @@ The first formal run (Newton, 80 iterations, gate 0.5 mm) ended `rejected_numeri
 
 ## Budget
 
-CMA-ES population 16, initial sigma 0.1 (normalized), seed 42; up to 60 generations or 5 h.
+CMA-ES population 16, initial sigma 0.02 (normalized search coordinates), seed 42; up to 60
+generations or 5 h.
+
+Sigma decision (user, 2026-11-19): after identifiability the lifecycle searches in the orthogonalized
+Jacobian basis, whose box is 1.9–3.6× wider than the physical bounds. With sigma 0.1, run
+20261118T150905Z-6fdc9474 had about 8 % of proposals inside the bounds (336–360 of 384 episodes
+invalid_parameters per generation); the valid ones scored 745–1168 against the baseline's 32.1, and
+after 13 generations the best was still the baseline. That run was stopped. At sigma 0.02 about 95 %
+of proposals around the baseline fall inside the bounds.
 With the reference rod one generation is 8 conditions × 16 candidates solved on CPU threads.
 
 ## Open items

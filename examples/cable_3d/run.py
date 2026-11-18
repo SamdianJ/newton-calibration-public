@@ -131,7 +131,7 @@ def build_tuning(
     device="cuda:0",
     threads=16,
     batch_size=16,
-    sigma=0.1,
+    sigma=0.02,  # in the orthogonalized search box, which is 1.9-3.6x wider than the bounds
     max_generations=60,
     max_seconds=5 * 3600.0,
 ):
