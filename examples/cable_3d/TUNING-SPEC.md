@@ -41,7 +41,8 @@ case: the pinned Newton has no multi-branch Maxwell rod.
 ## Model
 
 - Rest strain of joint i: rotation vector k(σᵢ)·lᵢ in the parent frame, k = (k1, k2, 0) linear between
-  knots at σ = 0, 0.1, …, 0.5 m from the tip; lᵢ = h/2 for the clamp joint, h otherwise; zero rest twist.
+  knots at σ = 0.1, 0.2, …, 0.5 m from the tip and constant over the last 0.1 m; lᵢ = h/2 for the clamp
+  joint, h otherwise; zero rest twist.
   σᵢ is the distance from the tip to the centre of joint i's dual cell (h/4 and i·h from the clamp face).
   An earlier version sampled at the child-segment midpoint; that shifted the field by h/2 and made
   the rest shape converge only at first order (fixed with a regression test).
@@ -68,12 +69,18 @@ sampling): EI 3.00e-3 N m², GJ/EI 0.64, RMS 5.34 mm; four starts agree.
 |---|---|---|---|
 | bending_rigidity | N m² | 1e-3 … 1e-2 | log |
 | twist_ratio (GJ/EI) | 1 | 0.1 … 3 | log |
-| k1_0 … k1_5, k2_0 … k2_5 | 1/m | baseline ± 4 | linear |
+| k1_100 … k1_500, k2_100 … k2_500 (knot at 0.1 … 0.5 m) | 1/m | baseline ± 4 | linear |
 | roll_030_{90,180,270}, roll_050_{0,90,180,270} | deg | ± 25 | linear |
-| d0_030, d0_050 | m | 0 … free length − tracked arc | linear |
 
 Fixed: linear density, radius, gravity, stretch stiffness, roll_reference_deg = −41.7 (curvature
-direction convention from the short cantilevers), roll_030_0 = 0.
+direction convention from the short cantilevers), roll_030_0 = 0, and the clamp-to-first-band
+distances d0_030 and d0_050 by the tip-band rule (free length − longest tracked arc of that length).
+
+Parameter-space decision (user, 2026-11-18): the 23-parameter space was rank 21 of 23 at the
+identifiability check (run 20261118T122402Z-f6c193cd, `inconclusive_parameters`). The three weakest
+directions were d0_030 (column norm 0.25 % of the largest), the tip knots k1/k2 at 0 m (0.64 %,
+0.65 %) and d0_050 (3.7 %); every exploratory fit had put d0 at its upper limit. Both d0 are now set
+by the tip-band rule (the holdout already used it), and the tip knot is tied to the 0.1 m knot.
 
 ## Numerics and qualification
 

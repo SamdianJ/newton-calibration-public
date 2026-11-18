@@ -27,9 +27,10 @@ _SHAPE_KEYS = ("bending_rigidity", "twist_ratio", "linear_density", "radius", "g
 
 
 class ReferenceCable:
-    def __init__(self, segment_length, tolerance):
+    def __init__(self, segment_length, tolerance, knots=KNOTS):
         self.segment = float(segment_length)
         self.tol = float(tolerance)
+        self.knots = tuple(float(k) for k in knots)
         self.cache = OrderedDict()
         self.lock = threading.Lock()  # rollout threads share the cache
 
@@ -37,7 +38,8 @@ class ReferenceCable:
         length = float(settings["free_length_m"])
         n = max(8, int(round(length / self.segment)))
         cond = settings["condition"]
-        keys = [*_SHAPE_KEYS, *knot_names("k1"), *knot_names("k2"), f"roll_{cond}"]
+        k1n, k2n = knot_names("k1", self.knots), knot_names("k2", self.knots)
+        keys = [*_SHAPE_KEYS, *k1n, *k2n, f"roll_{cond}"]
         key = (cond, n, tuple(float(p[k]) for k in keys))
         with self.lock:
             if key in self.cache:
@@ -45,7 +47,7 @@ class ReferenceCable:
         rod = Rod(n, length, float(p["linear_density"]), float(p["radius"]), float(p["gravity"]))
         roll = -(float(settings["roll_deg"]) + float(p[f"roll_{cond}"])) + float(p["roll_reference_deg"])
         clamp = clamp_rotation(CLAMP_TANGENT, roll)
-        u0 = rest_strains(length, n, KNOTS, [p[k] for k in knot_names("k1")], [p[k] for k in knot_names("k2")])
+        u0 = rest_strains(length, n, self.knots, [p[k] for k in k1n], [p[k] for k in k2n])
         qc = jnp.asarray(from_scipy(clamp)[0])
         EI = float(p["bending_rigidity"])
         GJ = EI * float(p["twist_ratio"])
@@ -119,7 +121,7 @@ class ReferenceCableAsset(Asset):
         key = (float(template.discretization["segment_length_m"]), float(template.numeric_settings["solver_tolerance"]))
         with self._lock:
             if key not in self._solvers:
-                self._solvers[key] = ReferenceCable(*key)
+                self._solvers[key] = ReferenceCable(*key, knots=self.config.get("knots_m", KNOTS))
             return self._solvers[key]
 
     def create_environment(self, template, parameter_values, experiment_settings):

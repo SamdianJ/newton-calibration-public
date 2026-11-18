@@ -12,8 +12,8 @@ from pathlib import Path
 import numpy as np
 
 from examples.cable_3d.evidence import experiments, load_records
-from examples.cable_3d.geometry import chain, clamp_rotation, equal_chords, rest_strains
-from examples.cable_3d.run import parameter_space
+from examples.cable_3d.geometry import KNOTS, chain, clamp_rotation, equal_chords, knot_names, rest_strains
+from examples.cable_3d.run import clamp_distances, parameter_space
 from examples.cable_3d.validation import ShapeValidator
 from newton_calibration import SimulationError, Template
 
@@ -25,7 +25,7 @@ if HAS_JAX:
     from examples.cable_3d.refrod import Rod, from_scipy, solve_static
     from examples.cable_3d.refrod_asset import ReferenceCable, ReferenceCableAsset
 if HAS_NEWTON:
-    from examples.cable_3d.rod import KNOTS, CableModel, StaticCableAsset, knot_names
+    from examples.cable_3d.rod import CableModel, StaticCableAsset
     from examples.cable_3d.run import BASE_NUMERIC, FIXED
 
 
@@ -223,8 +223,8 @@ class ReferenceRod(unittest.TestCase):
             "roll_030_0": 0.0,
             "d0_030": 0.002,
         }
-        for i in range(6):
-            p[f"k1_{i}"], p[f"k2_{i}"] = 3.0, 0.0
+        for n1, n2 in zip(knot_names("k1"), knot_names("k2"), strict=True):
+            p[n1], p[n2] = 3.0, 0.0
         base = {
             "seed": 0,
             "split": "development",
@@ -258,39 +258,41 @@ class ReferenceRod(unittest.TestCase):
 
 
 # A 0.50 m, roll-90 point from the S2 qualification: two stable equilibria about 0.2 m apart.
+# It was found with a six-knot field that included a tip knot at 0 m; the test keeps that field.
+_SIX_KNOTS = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5)
 _BISTABLE = {
     "bending_rigidity": 0.001778,
     "twist_ratio": 0.234035,
     "roll_050_90": -12.5,
-    "k1_0": -0.060911,
-    "k1_1": 0.34176,
-    "k1_2": 1.180547,
-    "k1_3": 3.782701,
-    "k1_4": 0.313591,
-    "k1_5": 3.818889,
-    "k2_0": -8.776246,
-    "k2_1": 1.097431,
-    "k2_2": -3.550033,
-    "k2_3": -4.794149,
-    "k2_4": -2.931436,
-    "k2_5": -5.089305,
+    "k1_000": -0.060911,
+    "k1_100": 0.34176,
+    "k1_200": 1.180547,
+    "k1_300": 3.782701,
+    "k1_400": 0.313591,
+    "k1_500": 3.818889,
+    "k2_000": -8.776246,
+    "k2_100": 1.097431,
+    "k2_200": -3.550033,
+    "k2_300": -4.794149,
+    "k2_400": -2.931436,
+    "k2_500": -5.089305,
 }
 _NEAR_OPTIMUM = {
     "bending_rigidity": 0.002997,
     "twist_ratio": 0.638755,
     "roll_050_90": -20.0,
-    "k1_0": 1.939089,
-    "k1_1": 2.34176,
-    "k1_2": 3.180547,
-    "k1_3": 5.782701,
-    "k1_4": 2.313591,
-    "k1_5": 5.818889,
-    "k2_0": -6.776246,
-    "k2_1": 3.097431,
-    "k2_2": -1.550033,
-    "k2_3": -2.794149,
-    "k2_4": -0.931436,
-    "k2_5": -3.089305,
+    "k1_000": 1.939089,
+    "k1_100": 2.34176,
+    "k1_200": 3.180547,
+    "k1_300": 5.782701,
+    "k1_400": 2.313591,
+    "k1_500": 5.818889,
+    "k2_000": -6.776246,
+    "k2_100": 3.097431,
+    "k2_200": -1.550033,
+    "k2_300": -2.794149,
+    "k2_400": -0.931436,
+    "k2_500": -3.089305,
 }
 
 
@@ -299,35 +301,37 @@ class ReferenceDeterminism(unittest.TestCase):
     def test_equilibrium_does_not_depend_on_solve_order(self):
         common = {"linear_density": 0.04182 / 1.405, "radius": 0.0027, "gravity": 9.81, "roll_reference_deg": -41.7}
         settings = {"free_length_m": 0.5, "roll_deg": 90, "condition": "050_90"}
-        alone = ReferenceCable(0.01, 1e-9).solve(settings, {**common, **_BISTABLE})[0]
-        after = ReferenceCable(0.01, 1e-9)
+        alone = ReferenceCable(0.01, 1e-9, knots=_SIX_KNOTS).solve(settings, {**common, **_BISTABLE})[0]
+        after = ReferenceCable(0.01, 1e-9, knots=_SIX_KNOTS)
         after.solve(settings, {**common, **_NEAR_OPTIMUM})
         np.testing.assert_allclose(after.solve(settings, {**common, **_BISTABLE})[0], alone, atol=1e-9)
 
 
 class FactoryTests(unittest.TestCase):
-    def test_clamp_distance_bound_admits_every_take(self):
+    def test_clamp_distance_rule_admits_every_take(self):
         # arcs whose difference to the free length is not representable in a few decimals
         settings = {
             f"t{i}": {"length_key": "050", "free_length_m": 0.5, "band_arcs_m": [0.0, 0.2, arc]}
             for i, arc in enumerate((0.479311489123, 0.4790166, 0.47856))
         }
-        names = [f"{p}_{i}" for p in ("k1", "k2") for i in range(6)]
-        rolls = [f"roll_{c}" for c in ("030_90", "030_180", "030_270", "050_0", "050_90", "050_180", "050_270")]
-        baseline = {
-            "parameters": {
-                "bending_rigidity": 3e-3,
-                "twist_ratio": 0.6,
-                "d0_050": 0.5,
-                **dict.fromkeys(names + rolls, 0.0),
-            }
-        }
-        space = parameter_space(baseline, settings)
-        i = space.names.index("d0_050")
-        upper = space.bounds[i, 1]
+        d0 = clamp_distances(settings)["d0_050"]
         for s in settings.values():
-            self.assertLessEqual(upper + s["band_arcs_m"][-1], s["free_length_m"])
-        self.assertEqual(space.baseline[i], upper)
+            self.assertLessEqual(d0 + s["band_arcs_m"][-1], s["free_length_m"])
+        self.assertEqual(d0 + 0.479311489123, 0.5)
+        with self.assertRaises(ValueError):
+            clamp_distances({"x": {"length_key": "010", "free_length_m": 0.1, "band_arcs_m": [0.0, 0.12]}})
+
+    def test_parameter_space_has_no_tip_knot_or_clamp_distance(self):
+        baseline = {"parameters": {"bending_rigidity": 3e-3, "twist_ratio": 0.6}}
+        for p in ("k1", "k2"):
+            for name in knot_names(p):
+                baseline["parameters"][name] = 0.0
+        for c in ("030_90", "030_180", "030_270", "050_0", "050_90", "050_180", "050_270"):
+            baseline["parameters"][f"roll_{c}"] = 0.0
+        names = parameter_space(baseline).names
+        self.assertEqual(len(names), 19)
+        self.assertFalse(any(n.startswith("d0_") for n in names))
+        self.assertEqual(knot_names("k1"), ["k1_100", "k1_200", "k1_300", "k1_400", "k1_500"])
 
 
 class ValidatorTests(unittest.TestCase):

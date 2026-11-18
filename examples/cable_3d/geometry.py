@@ -16,12 +16,15 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.spatial.transform import Rotation
 
-KNOTS = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5)  # m from the free tip
+# Rest-curvature knots, metres from the free tip. Curvature is constant between the tip and the first
+# knot: only the last tracked band sees that span, and a separate tip knot was not identifiable.
+KNOTS = (0.1, 0.2, 0.3, 0.4, 0.5)
 CLAMP_TANGENT = (-1.0, 0.0, 0.0)  # mocap frame: horizontal clamp, free span toward -X
 
 
-def knot_names(prefix):
-    return [f"{prefix}_{i}" for i in range(len(KNOTS))]
+def knot_names(prefix, knots=KNOTS):
+    """Parameter names of a curvature component at the knots, by position in mm (k1_100 at 0.1 m)."""
+    return [f"{prefix}_{int(round(k * 1000)):03d}" for k in knots]
 
 
 def clamp_rotation(tangent, roll_deg, up=(0.0, 1.0, 0.0)):
@@ -37,6 +40,8 @@ def clamp_rotation(tangent, roll_deg, up=(0.0, 1.0, 0.0)):
 
 def rest_strains(length, n, knots, k1, k2):
     """Rest rotation vectors (n, 3) of the n joints for a curvature field on knots (m from the tip).
+
+    The field is piecewise linear between knots and constant beyond the first and last knot.
 
     Joint i turns the frame across its dual cell: [0, h/2] for the clamp joint, [(i - 1/2) h, (i + 1/2) h]
     otherwise. The curvature is sampled at the centre of that cell (h/4 and i h from the clamp face),

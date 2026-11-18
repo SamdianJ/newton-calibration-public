@@ -85,17 +85,26 @@ NEWTON_REFINEMENTS = (
 )
 
 
-def parameter_space(baseline, settings):
-    """Free parameters around the baseline (values from the baseline file, bounds fixed here).
+def clamp_distances(settings):
+    """Clamp face to first tracked band per free length: the tip-band rule.
 
-    The clamp-to-first-band distance of each length is bounded by the free length minus the longest
-    tracked band arc of that length, computed from the same experiment settings the rollout uses.
+    The distance is the free length minus the longest tracked band arc of that length, so the last
+    tracked band of the longest chain sits at the free tip. Fits placed every clamp distance at this
+    limit, and as a free parameter it was not identifiable. The same rule sets the holdout distance.
     """
-    b = baseline["parameters"]
-    d0_upper = {}
+    d0 = {}
     for s in settings.values():
         key = s["length_key"]
-        d0_upper[key] = min(d0_upper.get(key, math.inf), s["free_length_m"] - s["band_arcs_m"][-1])
+        d0[key] = min(d0.get(key, math.inf), s["free_length_m"] - s["band_arcs_m"][-1])
+    for key, value in d0.items():
+        if value <= 0:
+            raise ValueError(f"free length {key} is shorter than its tracked band arc; check the dataset")
+    return {f"d0_{key}": value for key, value in sorted(d0.items())}
+
+
+def parameter_space(baseline):
+    """Free parameters around the baseline (values from the baseline file, bounds fixed here)."""
+    b = baseline["parameters"]
     defs = [
         Parameter("bending_rigidity", (1.0e-3, 1.0e-2), b["bending_rigidity"], "N m^2", "log"),
         Parameter("twist_ratio", (0.1, 3.0), b["twist_ratio"], "1", "log"),
@@ -109,10 +118,6 @@ def parameter_space(baseline, settings):
             if key == f"roll_{condition_key(DEV_LENGTHS[0], 0)}":
                 continue  # common roll shift is degenerate with the curvature direction
             defs.append(Parameter(key, (-25.0, 25.0), min(25.0, max(-25.0, b[key])), "deg"))
-    for key, hi in sorted(d0_upper.items()):
-        if hi <= 0:
-            raise ValueError(f"free length {key} is shorter than its tracked band arc; check the dataset")
-        defs.append(Parameter(f"d0_{key}", (0.0, hi), min(hi, max(0.0, b[f"d0_{key}"])), "m"))
     return Parameters(defs)
 
 
@@ -136,8 +141,8 @@ def build_tuning(
         raise ValueError("thresholds file must record approved_by_user: true")
     _, dev = load_records(dataset, card="EXP-01", lengths=DEV_LENGTHS)
     train, settings = experiments(dev, split="development")
-    parameters = parameter_space(base, settings)
-    fixed = dict(FIXED, roll_030_0=0.0)
+    parameters = parameter_space(base)
+    fixed = dict(FIXED, roll_030_0=0.0, **clamp_distances(settings))
     evidence = Evidence(
         train, (), sources={"dataset": Path(dataset).name, "baseline_source": base.get("source", "unspecified")}
     )
