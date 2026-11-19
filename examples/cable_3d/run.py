@@ -141,7 +141,7 @@ def build_tuning(
     batch_size=16,
     sigma=0.02,  # CMA-ES only: in the orthogonalized search box, 1.9-3.6x wider than the bounds
     max_generations=60,
-    max_seconds=5 * 3600.0,
+    max_seconds=12 * 3600.0,  # covers sensitivity analysis (~6-8 h with per-take rolls) and search
 ):
     base = json.loads(Path(baseline).read_text())
     limits = json.loads(Path(thresholds).read_text())

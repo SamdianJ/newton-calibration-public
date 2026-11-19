@@ -133,8 +133,13 @@ Optimizer: bounded Levenberg-Marquardt (`lm.py`), an ask/tell member driven by t
 `Tuning.run()`. Each iteration is a Jacobian batch (current point plus one finite difference of 1e-3
 per search coordinate) and a step batch (Marquardt steps for 20 damping values from 1e-6 to 1e3,
 projected onto the search box); the best step is accepted if it lowers the objective, otherwise the
-optimizer reports `exhausted` and the Decision stops. 20 candidates per batch; up to 60 batches
-(30 iterations) or 5 h. CMA-ES remains available with `--optimizer cmaes`.
+optimizer reports `exhausted` and the Decision stops. 36 candidates per batch (35 parameters + 1); up
+to 60 batches (30 iterations) or 12 h.
+
+Budget decision (user, 2026-11-19): run 20261119T054513Z-2016bdaf (per-take rolls) passed numerical
+qualification but exhausted its 5 h budget in the second of three sensitivity batches (1456 of 1680
+probes timed out) and ended `run_failed` before any search. 0.50 m solves at the 25 %/75 % anchors
+take 40–140 s each. The budget is now 12 h; analysis, search and the retests share it. CMA-ES remains available with `--optimizer cmaes`.
 
 Optimizer decision (user, 2026-11-19): CMA-ES did not improve on the baseline. Run
 20261118T171718Z-7a441c51 (sigma 0.02, all proposals valid) exhausted its 5 h budget after 10
