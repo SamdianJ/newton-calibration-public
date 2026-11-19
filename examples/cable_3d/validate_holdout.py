@@ -21,6 +21,7 @@ Declared protocol (frozen with the thresholds before any holdout result is seen)
 
 import argparse
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -30,15 +31,20 @@ from newton_calibration import SimulationError, Template
 from .evidence import experiments, length_key, load_records
 
 
-def _shapes(template, specs):
-    """Equilibrium nodes, segment length and free length per (settings, parameters) spec."""
+def _shapes(template, specs, threads=16):
+    """Equilibrium nodes, segment length and free length per (settings, parameters) spec.
+
+    Reference-rod solves are independent and start cold from the rest shape, so they run on
+    ``threads`` CPU threads (as the Tuning's rollout does) and the results do not depend on order.
+    """
     if template.numeric_settings.get("solver") == "reference_rod_float64":
         from .refrod_asset import ReferenceCable  # noqa: PLC0415
 
         solver = ReferenceCable(
             template.discretization["segment_length_m"], template.numeric_settings["solver_tolerance"]
         )
-        return [solver.solve(s, p) for s, p in specs]
+        with ThreadPoolExecutor(max_workers=max(1, int(threads))) as pool:
+            return list(pool.map(lambda spec: solver.solve(*spec), specs))
     from .rod import CableModel  # noqa: PLC0415  (Newton and Warp only for this solver)
 
     model = CableModel(template, specs)
