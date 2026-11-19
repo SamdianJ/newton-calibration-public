@@ -8,7 +8,9 @@ min_x |f(x)|^2 over the unit search box. Each iteration uses two batches of ``di
 candidates through the unchanged ``Tuning.run()`` loop:
 
 1. Jacobian batch: the current point and one forward difference per search coordinate, or a
-   backward difference where the forward probe would leave the parameter bounds.
+   backward difference where the forward probe would leave the parameter bounds; if both leave
+   them, the probe is shortened until one fits. A coordinate with no feasible probe at any length is
+   blocked by the bounds for that iteration: its Jacobian column is zero and the step does not use it.
 2. Step batch: Marquardt steps (J^T J + lambda diag(J^T J)) d = -J^T f for a geometric grid of lambda.
    Each step is clipped to the search box and then shortened by bisection until it decodes inside
    the physical parameter bounds; the search box of an orthogonalized parameter space is wider than
@@ -60,6 +62,24 @@ class LevenbergMarquardt(Optimizer):
     def _feasible(self, rows):
         return np.asarray(self._space.check_bounds(self._space.decode(np.asarray(rows))), dtype=bool)
 
+    def _probe(self, i, min_step=1.0e-8):
+        """Signed finite-difference step along search coordinate i that stays inside the bounds.
+
+        Forward first, then backward; if neither fits, the length is halved down to min_step. A
+        current point on a physical bound whose search axis mixes several parameters can leave the
+        bounds in both directions at the nominal length. Returns 0 if no length fits: the bounds
+        block that coordinate at the current point (active set), and it does not move this iteration.
+        """
+        h = self.step
+        while h >= min_step:
+            for signed in (h, -h):
+                probe = self.x.copy()
+                probe[i] += signed
+                if 0.0 <= probe[i] <= 1.0 and self._feasible(probe[None])[0]:
+                    return signed
+            h *= 0.5
+        return 0.0
+
     def _inside(self, delta, iterations=40):
         """x + t delta with the largest t in [0, 1] (bisection) that decodes inside the bounds."""
         candidate = np.clip(self.x + delta, 0.0, 1.0)
@@ -80,13 +100,7 @@ class LevenbergMarquardt(Optimizer):
         if self.exhausted:
             raise RuntimeError("no further improvement; the Decision should have stopped the search")
         if self.phase == "jacobian":
-            eye = np.eye(self.dimension)
-            forward = self._feasible(np.clip(self.x + self.step * eye, 0.0, 1.0)) & (self.x + self.step <= 1.0)
-            backward = self._feasible(np.clip(self.x - self.step * eye, 0.0, 1.0)) & (self.x - self.step >= 0.0)
-            if not (forward | backward).all():
-                bad = np.flatnonzero(~(forward | backward)).tolist()
-                raise RuntimeError(f"no feasible finite-difference probe for search coordinates {bad}")
-            steps = np.where(forward, self.step, -self.step)
+            steps = np.array([self._probe(i) for i in range(self.dimension)])
             rows = np.vstack([self.x, self.x + np.diag(steps)])
             self._steps = steps
         else:
@@ -112,11 +126,14 @@ class LevenbergMarquardt(Optimizer):
                 bad = np.flatnonzero(~valid[1:]).tolist()
                 raise RuntimeError(f"finite-difference probes failed for search coordinates {bad}")
             self.f = features[0]
-            self.jacobian = (features[1:] - self.f).T / self._steps
+            blocked = self._steps == 0.0
+            steps = np.where(blocked, 1.0, self._steps)
+            self.jacobian = np.where(blocked[None], 0.0, (features[1:] - self.f).T / steps)
             self.phase = "step"
             self.last = {
                 "objective": float(self.f @ self.f),
                 "gradient_norm": float(np.linalg.norm(self.jacobian.T @ self.f)),
+                "blocked_coordinates": np.flatnonzero(blocked).tolist(),
             }
             return
         objectives = np.where(valid, np.sum(features**2, axis=1), np.inf)

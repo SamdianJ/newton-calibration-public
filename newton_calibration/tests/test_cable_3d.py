@@ -431,6 +431,25 @@ class LevenbergMarquardtTests(unittest.TestCase):
         self.assertAlmostEqual(float((lm.x[0] + lm.x[1]) * c), 0.6, places=4)
         self.assertAlmostEqual(float(lm.x[0] - lm.x[1]), 0.0, places=4)
 
+    def test_probes_shrink_when_both_directions_leave_the_bounds(self):
+        # both physical parameters start 1e-4 below their 0.6 cap; search axis 0 is their difference,
+        # so a full-length probe along it leaves the bounds in both directions
+        c = np.sqrt(0.5)
+
+        class Corner(_UnitBox):
+            def decode(self, rows):
+                rows = np.asarray(rows, dtype=float)
+                return 0.6 - 1e-4 + (rows - 0.5) @ np.array([[c, c], [-c, c]]).T
+
+        space = Corner([0.5, 0.5], upper=0.6)
+
+        def residual(u):
+            return space.decode(u[None])[0] - 0.9  # optimum beyond the cap: the fit stays on the corner
+
+        lm = _drive(LevenbergMarquardt(), residual, [0.5, 0.5], space=space)
+        self.assertTrue(lm.diagnostics()["exhausted"])
+        np.testing.assert_allclose(space.decode(lm.x[None])[0], [0.6, 0.6], atol=1e-4)
+
     def test_failed_probe_and_asking_after_exhaustion_raise(self):
         residual = lambda u: np.array([u[0] - 0.5, u[1] - 0.5])  # noqa: E731
         with self.assertRaises(RuntimeError):
