@@ -13,18 +13,21 @@ candidates through the unchanged ``Tuning.run()`` loop:
    blocked by the bounds for that iteration: its Jacobian column is zero and the step does not use it.
 2. Step batch: Marquardt steps (J^T J + lambda diag(J^T J)) d = -J^T f for a geometric grid of lambda,
    on the active set: a physical parameter that sits on one of its bounds and that the step would
-   push outward is held there (a linear equality on d, since normalized physical coordinates are
-   affine in the search coordinates), and the step is re-solved in the remaining subspace until it
-   pushes no held bound outward; search-box faces are treated the same way. Without this, one
-   parameter on its bound truncates every step to zero length and the search stops while the other
-   directions are unconverged. The step is then clipped to the search box and shortened by bisection
-   until it decodes inside the physical bounds (bounds it reaches part way become active at the next
-   iteration). The best candidate replaces the current point if it lowers the objective; otherwise
-   the optimizer reports ``exhausted`` and the Decision stops the search.
+   push outward is placed exactly on that bound and held there (a linear equality on d, since
+   normalized physical coordinates are affine in the search coordinates), and the step is re-solved
+   in the remaining subspace until it pushes no held bound outward; search-box faces are treated the
+   same way. Without this, one parameter on its bound truncates every step to zero length and the
+   search stops while the other directions are unconverged. The step is then clipped to the search
+   box and shortened by bisection until it decodes inside the physical bounds (bounds it reaches part
+   way become active at the next iteration). The best candidate replaces the current point if it
+   lowers the objective; otherwise the optimizer reports ``exhausted`` and the Decision stops the
+   search.
 
-Feasibility uses the ``decode`` and ``check_bounds`` of the Parameters passed to ``initialize``, the
-same test the Tuning applies before rollout, so no candidate is proposed that would be rejected. The
-active set uses its ``to_normalized`` (bounds at 0 and 1 in normalized coordinates).
+Feasibility uses the ``decode``, ``check_bounds`` and ``bounds`` of the Parameters passed to
+``initialize``. ``check_bounds`` allows 1e-12 of round-off, and the Tuning decodes a whole batch
+with round-off different from a single row here; a candidate that bisection left at the edge of that
+tolerance was rejected by the Tuning. Candidates therefore also stay within ``BOUND_MARGIN`` of the
+bounds, a tenth of that tolerance. The active set uses ``to_normalized`` (bounds at 0 and 1).
 
 The optimizer never stops the loop itself and keeps no state outside ``state_dict``. It is
 deterministic: no random numbers are drawn.
@@ -33,6 +36,8 @@ deterministic: no random numbers are drawn.
 import numpy as np
 
 from newton_calibration import Optimizer
+
+BOUND_MARGIN = 1.0e-13  # physical units; Parameters.check_bounds allows 1e-12
 
 
 class LevenbergMarquardt(Optimizer):
@@ -71,33 +76,42 @@ class LevenbergMarquardt(Optimizer):
             raise ValueError("normalized physical parameters are not affine in the search coordinates")
 
     def _feasible(self, rows):
-        return np.asarray(self._space.check_bounds(self._space.decode(np.asarray(rows))), dtype=bool)
+        values = np.asarray(self._space.decode(np.asarray(rows)), dtype=np.float64)
+        bounds = np.asarray(self._space.bounds, dtype=np.float64)
+        inside = (values >= bounds[:, 0] - BOUND_MARGIN).all(axis=-1) & (values <= bounds[:, 1] + BOUND_MARGIN).all(
+            axis=-1
+        )
+        return np.asarray(self._space.check_bounds(values), dtype=bool) & inside
 
     def _normalized(self, rows):
         return np.asarray(self._space.to_normalized(self._space.decode(np.asarray(rows))), dtype=np.float64)
 
     def _active_step(self, jtj, grad, damping, tol=1.0e-9):
-        """Marquardt step with bounds that it would cross from the current point held fixed.
+        """Marquardt step with the bounds it would cross from the current point held.
 
         Returns the step and the indices of the held physical parameters. A physical parameter (or
         search coordinate) within ``tol`` of a bound, in normalized units, joins the active set when
-        the step moves it outward; the step is then recomputed in the null space of the active rows.
+        the step moves it outward. Each active row is an equality that puts that coordinate exactly
+        on its bound; the step is the minimum-norm solution of those equalities plus the Marquardt
+        step in their null space.
         """
         n = self.dimension
-        u = self._origin + self.x @ self._map
-        rows, held, held_box = [], set(), set()
+        u = self._normalized(self.x[None])[0]
+        rows, rhs, held, held_box = [], [], set(), set()
+        a = jtj + damping
         for _ in range(n + len(u) + 1):
             if rows:
-                c = np.array(rows)
+                c, r = np.array(rows), np.array(rhs)
                 _, sv, vt = np.linalg.svd(c)
                 rank = int(np.sum(sv > 1e-12 * max(1.0, sv[0])))
                 basis = vt[rank:].T
-                if basis.shape[1] == 0:
-                    return np.zeros(n), sorted(held)
+                particular = np.linalg.lstsq(c, r, rcond=None)[0]
             else:
-                basis = np.eye(n)
-            reduced = basis.T @ (jtj + damping) @ basis
-            delta = basis @ np.linalg.solve(reduced, -(basis.T @ grad))
+                basis, particular = np.eye(n), np.zeros(n)
+            delta = particular
+            if basis.shape[1]:
+                reduced = basis.T @ a @ basis
+                delta = particular + basis @ np.linalg.solve(reduced, -(basis.T @ (grad + a @ particular)))
             du = delta @ self._map
             new_p = [j for j in np.flatnonzero(((u <= tol) & (du < 0)) | ((u >= 1 - tol) & (du > 0))) if j not in held]
             new_x = [
@@ -110,9 +124,11 @@ class LevenbergMarquardt(Optimizer):
             for j in new_p:
                 held.add(int(j))
                 rows.append(self._map[:, j])
+                rhs.append((0.0 if du[j] < 0 else 1.0) - u[j])
             for i in new_x:
                 held_box.add(int(i))
                 rows.append(np.eye(n)[i])
+                rhs.append((0.0 if delta[i] < 0 else 1.0) - self.x[i])
         raise RuntimeError("active-set step did not settle; this should not happen")
 
     def _probe(self, i, min_step=1.0e-8):

@@ -352,7 +352,8 @@ class _UnitBox:
 
     The physical parameters are the search coordinates rotated by ``rotation``; they lie in
     [LOWER, upper], as the physical bounds limit a Tuning's orthogonalized search box. The lower
-    bound is far enough away that it never binds.
+    bound is far enough away that it never binds. Like ``Parameters.check_bounds``, the bound test
+    allows 1e-12 of round-off.
     """
 
     LOWER = -10.0
@@ -372,15 +373,26 @@ class _UnitBox:
     def to_normalized(self, values):
         return (np.asarray(values, dtype=float) - self.LOWER) / (self.upper - self.LOWER)
 
+    @property
+    def bounds(self):
+        return np.tile([self.LOWER, self.upper], (self.dimension, 1))
+
     def check_bounds(self, values):
         values = np.atleast_2d(values)
-        return np.isfinite(values).all(axis=1) & (values <= self.upper).all(axis=1) & (values >= self.LOWER).all(axis=1)
+        return (
+            np.isfinite(values).all(axis=1)
+            & (values <= self.upper + 1e-12).all(axis=1)
+            & (values >= self.LOWER - 1e-12).all(axis=1)
+        )
 
 
-def _drive(optimizer, residual, start, *, batches=80, invalid=lambda row: False, space=None):
+def _drive(optimizer, residual, start, *, batches=80, invalid=lambda row: False, space=None, rounding=0.0, log=None):
     """Minimal stand-in for the Tuning loop: ask, evaluate, tell, stop when exhausted.
 
-    Like Tuning, rows that decode outside the physical bounds become invalid candidates.
+    Like Tuning, rows that decode outside the physical bounds become invalid candidates. ``rounding``
+    models the Tuning decoding a batch with different round-off than the optimizer decodes single
+    rows: a row is rejected unless it passes the bound test with every decoded value shifted by
+    +/- rounding. Rejected bound checks are appended to ``log``.
     """
     space = space or _UnitBox(start)
     optimizer.initialize(space)
@@ -389,7 +401,11 @@ def _drive(optimizer, residual, start, *, batches=80, invalid=lambda row: False,
             break
         trials = optimizer.ask(optimizer.batch_size)
         rows = trials.search_values
-        bad = np.array([invalid(r) for r in rows]) | ~space.check_bounds(space.decode(rows))
+        decoded = space.decode(rows)
+        outside = ~(space.check_bounds(decoded + rounding) & space.check_bounds(decoded - rounding))
+        if log is not None:
+            log.extend(rows[outside].tolist())
+        bad = np.array([invalid(r) for r in rows]) | outside
         features = np.array([residual(r) for r in rows], dtype=float)
         features[bad] = np.nan
         objectives = np.where(bad, np.inf, np.sum(np.nan_to_num(features) ** 2, axis=1))
@@ -474,6 +490,28 @@ class LevenbergMarquardtTests(unittest.TestCase):
         self.assertTrue(lm.diagnostics()["exhausted"])
         p = space.decode(lm.x[None])[0]
         self.assertAlmostEqual(float(p[0]), 0.6, places=6)
+        self.assertAlmostEqual(float(p[1]), 0.0, places=4)
+
+    def test_proposals_keep_clear_of_the_bound_tolerance(self):
+        # the S2 run's bisection placed a held roll at the bound plus almost all of the 1e-12
+        # tolerance, and the Tuning's batch decode, with different round-off, rejected 3 of 36 step
+        # candidates. Held parameters must land on the bound itself and every proposal must pass
+        # the bound test with margin to spare.
+        c = np.sqrt(0.5)
+        rotation = np.array([[c, c], [-c, c]])
+        start = np.linalg.solve(rotation, [0.6 - 1e-4, 0.3])
+        space = _UnitBox(start, rotation=rotation, upper=0.6)
+
+        def residual(u):
+            p = space.decode(u[None])[0]
+            return np.array([p[0] - 0.9, 2.0 * p[1]])
+
+        rejected = []
+        lm = _drive(LevenbergMarquardt(), residual, start, space=space, rounding=5e-13, log=rejected)
+        self.assertEqual(rejected, [])
+        self.assertTrue(lm.diagnostics()["exhausted"])
+        p = space.decode(lm.x[None])[0]
+        self.assertLessEqual(abs(float(p[0]) - 0.6), 1e-14)
         self.assertAlmostEqual(float(p[1]), 0.0, places=4)
 
     def test_failed_probe_and_asking_after_exhaustion_raise(self):
