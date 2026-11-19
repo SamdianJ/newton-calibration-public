@@ -36,7 +36,7 @@ from newton_calibration import (
     Tuning,
 )
 
-from .evidence import SCALE_M, condition_key, experiments, load_records
+from .evidence import SCALE_M, experiments, load_records
 from .geometry import KNOTS, knot_names
 from .lm import LevenbergMarquardt
 from .refrod_asset import ReferenceCableAsset
@@ -103,8 +103,16 @@ def clamp_distances(settings):
     return {f"d0_{key}": value for key, value in sorted(d0.items())}
 
 
-def parameter_space(baseline):
-    """Free parameters around the baseline (values from the baseline file, bounds fixed here)."""
+def reference_roll_key(settings):
+    """The roll correction fixed at zero: a common roll shift equals a change of curvature direction."""
+    return min(s["roll_key"] for s in settings.values())
+
+
+def parameter_space(baseline, settings):
+    """Free parameters around the baseline (values from the baseline file, bounds fixed here).
+
+    Every take has its own clamp roll correction (re-clamped between repeats), except the reference.
+    """
     b = baseline["parameters"]
     defs = [
         Parameter("bending_rigidity", (1.0e-3, 1.0e-2), b["bending_rigidity"], "N m^2", "log"),
@@ -113,12 +121,10 @@ def parameter_space(baseline):
     for prefix in ("k1", "k2"):
         for name in knot_names(prefix):
             defs.append(Parameter(name, (b[name] - 4.0, b[name] + 4.0), b[name], "1/m"))
-    for L in DEV_LENGTHS:
-        for r in ROLLS:
-            key = f"roll_{condition_key(L, r)}"
-            if key == f"roll_{condition_key(DEV_LENGTHS[0], 0)}":
-                continue  # common roll shift is degenerate with the curvature direction
-            defs.append(Parameter(key, (-25.0, 25.0), min(25.0, max(-25.0, b[key])), "deg"))
+    reference = reference_roll_key(settings)
+    for roll_key in sorted({s["roll_key"] for s in settings.values()} - {reference}):
+        key = f"roll_{roll_key}"
+        defs.append(Parameter(key, (-25.0, 25.0), min(25.0, max(-25.0, b[key])), "deg"))
     return Parameters(defs)
 
 
@@ -143,8 +149,8 @@ def build_tuning(
         raise ValueError("thresholds file must record approved_by_user: true")
     _, dev = load_records(dataset, card="EXP-01", lengths=DEV_LENGTHS)
     train, settings = experiments(dev, split="development")
-    parameters = parameter_space(base)
-    fixed = dict(FIXED, roll_030_0=0.0, **clamp_distances(settings))
+    parameters = parameter_space(base, settings)
+    fixed = dict(FIXED, **{f"roll_{reference_roll_key(settings)}": 0.0}, **clamp_distances(settings))
     evidence = Evidence(
         train, (), sources={"dataset": Path(dataset).name, "baseline_source": base.get("source", "unspecified")}
     )

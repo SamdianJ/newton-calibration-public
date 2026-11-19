@@ -105,7 +105,7 @@ class CableModel:
         length = float(settings["free_length_m"])
         n = max(8, int(round(length / self.segment)))
         h = length / n
-        roll = -(float(settings["roll_deg"]) + float(p[f"roll_{settings['condition']}"])) + float(
+        roll = -(float(settings["roll_deg"]) + float(p[f"roll_{settings['roll_key']}"])) + float(
             p["roll_reference_deg"]
         )
         clamp = clamp_rotation(CLAMP_TANGENT, roll)
@@ -323,14 +323,14 @@ class StaticCableAsset(Asset):
             reps = {}
             for s in template.experiment_settings.values():
                 if s["split"] == settings["split"]:
-                    reps.setdefault(s["condition"], s)
+                    reps.setdefault(s["roll_key"], s)  # one cable per take: each take has its own roll
             conditions = sorted(reps)
             specs = [(reps[c], m) for c in conditions for m in members]
             self._models[key] = (CableModel(template, specs), conditions)
             while len(self._models) > 2:
                 self._models.popitem(last=False)
         model, conditions = self._models[key]
-        base = conditions.index(settings["condition"]) * len(members)
+        base = conditions.index(settings["roll_key"]) * len(members)
         return ExperimentView(model, range(base, base + len(members)), settings)
 
     def create_environment(self, template, parameter_values, experiment_settings):

@@ -62,6 +62,8 @@ def experiments(records, *, split, seed0=0):
             "length_key": length_key(r["free_length_m"]),
             "roll_deg": int(r["roll_deg"]),
             "condition": condition_key(r["free_length_m"], r["roll_deg"]),
+            # each take was re-clamped (card), so each has its own clamp roll correction
+            "roll_key": f"{condition_key(r['free_length_m'], r['roll_deg'])}_{r['repeat']}",
             "band_arcs_m": arcs.tolist(),
             "initial_bands_m": rel.tolist(),
             "source_file": r["file"],

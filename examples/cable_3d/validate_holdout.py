@@ -12,8 +12,10 @@ Declared protocol (frozen with the thresholds before any holdout result is seen)
    used (reference rod or Newton SolverVBD, from the recorded numeric settings).
 2. The clamp distance of the holdout length follows the tip-band rule: free length minus the
    largest tracked band arc at that length.
-3. Only the per-condition clamp roll correction is fitted (the clamp does not hold roll exactly),
-   by a coarse then fine grid over +/-25 deg, minimizing the condition's mean point error.
+3. Only the clamp roll correction of each take is fitted (the cable is re-clamped between repeats
+   and the clamp does not hold roll exactly), by a coarse then fine grid over +/-25 deg minimizing
+   that take's point RMS. Revised from one roll per condition on 2026-11-19 (user decision), before
+   any holdout result was computed.
 4. Gates per take (point RMS, max point error) and per condition (mean-shape point RMS).
 """
 
@@ -47,34 +49,35 @@ def _shapes(template, specs):
     ]
 
 
-def evaluate(template, params, settings_by_cond, takes_by_cond, rolls_by_cond):
-    """Solve every condition x every candidate roll. Returns point errors per take."""
+def evaluate(template, params, takes, rolls_by_take):
+    """Solve every take x every candidate roll. Returns point errors per (take id, roll)."""
     specs, index = [], []
-    for cond, rolls in rolls_by_cond.items():
-        for r in rolls:
-            specs.append((settings_by_cond[cond], {**params, f"roll_{cond}": float(r)}))
-            index.append((cond, float(r)))
+    for exp, s in takes:
+        for r in rolls_by_take[exp.id]:
+            specs.append((s, {**params, f"roll_{s['roll_key']}": float(r)}))
+            index.append((exp, s, float(r)))
     out = {}
-    for (cond, r), result in zip(index, _shapes(template, specs), strict=True):
+    for (exp, s, r), result in zip(index, _shapes(template, specs), strict=True):
         if isinstance(result, SimulationError):
-            out[(cond, r)] = None
+            out[(exp.id, r)] = None
             continue
         b, h, _ = result
         arc = np.arange(len(b)) * h
-        errs = []
-        for exp, s in takes_by_cond[cond]:
-            pos = float(params[f"d0_{s['length_key']}"]) + np.asarray(s["band_arcs_m"])
-            pts = np.column_stack([np.interp(pos, arc, b[:, c]) for c in range(3)])
-            d = ((pts - pts[0])[1:].reshape(1, -1) - exp.reference).reshape(-1, 3)
-            errs.append((exp.id, d))
-        out[(cond, r)] = errs
+        pos = float(params[f"d0_{s['length_key']}"]) + np.asarray(s["band_arcs_m"])
+        pts = np.column_stack([np.interp(pos, arc, b[:, c]) for c in range(3)])
+        out[(exp.id, r)] = ((pts - pts[0])[1:].reshape(1, -1) - exp.reference).reshape(-1, 3)
     return out
 
 
-def condition_score(errs):
-    n = min(len(d) for _, d in errs)
-    mean = np.mean([d[:n] for _, d in errs], axis=0)
-    return float(np.sqrt(np.mean(np.sum(mean**2, axis=1))))
+def point_rms(d):
+    return float(np.sqrt(np.mean(np.sum(d**2, axis=1))))
+
+
+def best_roll(res, take_id, rolls):
+    scored = [(point_rms(res[(take_id, r)]), r) for r in rolls if res[(take_id, r)] is not None]
+    if not scored:
+        raise SystemExit(f"{take_id}: no converged equilibrium on the roll grid")
+    return min(scored)[1]
 
 
 def main():
@@ -103,21 +106,13 @@ def main():
         fixed_parameters={},
         experiment_settings=settings,
     ).freeze()
-    takes_by_cond, settings_by_cond = {}, {}
-    for e in exps:
-        s = settings[e.id]
-        takes_by_cond.setdefault(s["condition"], []).append((e, s))
-        settings_by_cond.setdefault(s["condition"], s)
-    coarse = {c: np.arange(-25.0, 25.01, 2.5) for c in takes_by_cond}
-    res = evaluate(template, params, settings_by_cond, takes_by_cond, coarse)
-    best = {}
-    for c in takes_by_cond:
-        scored = [(condition_score(res[(c, r)]), r) for r in coarse[c] if res[(c, r)] is not None]
-        if not scored:
-            raise SystemExit(f"{c}: no converged equilibrium on the coarse roll grid")
-        best[c] = min(scored)[1]
-    fine = {c: np.clip(best[c] + np.arange(-2.5, 2.51, 0.5), -25.0, 25.0) for c in takes_by_cond}
-    res = evaluate(template, params, settings_by_cond, takes_by_cond, fine)
+    takes = [(e, settings[e.id]) for e in exps]
+    coarse = {e.id: np.arange(-25.0, 25.01, 2.5) for e, _ in takes}
+    res = evaluate(template, params, takes, coarse)
+    fine = {}
+    for e, _ in takes:
+        fine[e.id] = np.clip(best_roll(res, e.id, coarse[e.id]) + np.arange(-2.5, 2.51, 0.5), -25.0, 25.0)
+    res = evaluate(template, params, takes, fine)
     report = {
         "protocol": __doc__.split("Declared protocol")[1].strip(),
         "limits": limits,
@@ -127,24 +122,33 @@ def main():
         "takes": {},
     }
     passed = True
-    for c in takes_by_cond:
-        scored = [(condition_score(res[(c, r)]), r) for r in fine[c] if res[(c, r)] is not None]
-        score, roll = min(scored)
+    by_condition = {}
+    for e, s in takes:
+        roll = best_roll(res, e.id, fine[e.id])
         if abs(roll) >= 25.0:
-            print(f"warning: {c} roll correction at the grid limit ({roll} deg)")
-        ok_c = score <= limits["condition_point_rms_m"]
-        report["conditions"][c] = {"roll_correction_deg": roll, "mean_shape_point_rms_m": score, "passed": ok_c}
-        passed &= ok_c
-        for eid, d in res[(c, roll)]:
-            dist = np.linalg.norm(d, axis=1)
-            rms, worst = float(np.sqrt(np.mean(dist**2))), float(dist.max())
-            ok = rms <= limits["take_point_rms_m"] and worst <= limits["take_max_point_error_m"]
-            report["takes"][eid] = {"point_rms_m": rms, "max_point_error_m": worst, "passed": ok}
-            passed &= ok
-            print(f"{eid:<20} point RMS {1000 * rms:5.1f} mm  max {1000 * worst:5.1f} mm  {'pass' if ok else 'FAIL'}")
+            print(f"warning: {e.id} roll correction at the grid limit ({roll} deg)")
+        d = res[(e.id, roll)]
+        dist = np.linalg.norm(d, axis=1)
+        rms, worst = float(np.sqrt(np.mean(dist**2))), float(dist.max())
+        ok = rms <= limits["take_point_rms_m"] and worst <= limits["take_max_point_error_m"]
+        report["takes"][e.id] = {
+            "roll_correction_deg": roll,
+            "point_rms_m": rms,
+            "max_point_error_m": worst,
+            "passed": ok,
+        }
+        passed &= ok
+        by_condition.setdefault(s["condition"], []).append(d)
         print(
-            f"{c:<20} roll {roll:+5.1f} deg  mean-shape point RMS {1000 * score:5.1f} mm  {'pass' if ok_c else 'FAIL'}"
+            f"{e.id:<20} roll {roll:+5.1f} deg  point RMS {1000 * rms:5.1f} mm  max {1000 * worst:5.1f} mm  {'pass' if ok else 'FAIL'}"
         )
+    for c, ds in sorted(by_condition.items()):
+        n = min(len(d) for d in ds)
+        score = point_rms(np.mean([d[:n] for d in ds], axis=0))
+        ok_c = score <= limits["condition_point_rms_m"]
+        report["conditions"][c] = {"mean_shape_point_rms_m": score, "passed": ok_c}
+        passed &= ok_c
+        print(f"{c:<20} mean-shape point RMS {1000 * score:5.1f} mm  {'pass' if ok_c else 'FAIL'}")
     report["passed"] = bool(passed)
     print("holdout validation:", "PASSED" if passed else "FAILED")
     if args.output:

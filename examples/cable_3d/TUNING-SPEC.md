@@ -19,7 +19,7 @@ case: the pinned Newton has no multi-branch Maxwell rod.
 |---|---|---|
 | Cable | 1.405 m, Ø 5.40 mm, 41.82 g (measured) | Linear density 0.02977 kg/m, radius 2.7 mm, fixed |
 | Clamp | Horizontal, fixed stand; free span toward −X of the motion-capture frame (experiment card; roll averages of short cantilevers within 0.5° of horizontal) | Clamp pitch and azimuth fixed |
-| Roll | Card convention: positive roll is clockwise looking from the tip toward the clamp; the clamp may not hold roll exactly | One roll correction per (length, roll) condition; one fixed to 0 because a common shift equals a change of curvature direction |
+| Roll | Card convention: positive roll is clockwise looking from the tip toward the clamp; the clamp may not hold roll exactly, and each repeat is re-clamped | One roll correction per take; one fixed to 0 because a common shift equals a change of curvature direction |
 | Free end | Always the same tip; arc measured from the tip (card) | Rest curvature is a function of distance from the tip |
 | First tracked band | Its distance from the clamp face is unknown | Fitted per length, bounded by free length minus tracked arc |
 | Gravity | −Y of the motion-capture frame, 9.81 m/s² | Mocap vertical not independently checked |
@@ -70,7 +70,7 @@ sampling): EI 3.00e-3 N m², GJ/EI 0.64, RMS 5.34 mm; four starts agree.
 | bending_rigidity | N m² | 1e-3 … 1e-2 | log |
 | twist_ratio (GJ/EI) | 1 | 0.1 … 3 | log |
 | k1_100 … k1_500, k2_100 … k2_500 (knot at 0.1 … 0.5 m) | 1/m | baseline ± 4 | linear |
-| roll_030_{90,180,270}, roll_050_{0,90,180,270} | deg | ± 25 | linear |
+| roll_<length>_<roll>_<take> for every take except 030_0_take1 (23) | deg | ± 25 | linear |
 
 Fixed: linear density, radius, gravity, stretch stiffness, roll_reference_deg = −41.7 (curvature
 direction convention from the short cantilevers), roll_030_0 = 0, and the clamp-to-first-band
@@ -81,6 +81,15 @@ identifiability check (run 20261118T122402Z-f6c193cd, `inconclusive_parameters`)
 directions were d0_030 (column norm 0.25 % of the largest), the tip knots k1/k2 at 0 m (0.64 %,
 0.65 %) and d0_050 (3.7 %); every exploratory fit had put d0 at its upper limit. Both d0 are now set
 by the tip-band rule (the holdout already used it), and the tip knot is tied to the 0.1 m knot.
+
+Roll decision (user, 2026-11-19): run 20261119T030146Z-b6616e92 (one roll per condition, LM)
+converged to objective 26.31 (baseline 32.09) and ended `rejected_training`: 0.50 m roll 90 take 1 had
+17.2 mm point RMS against the 17 mm limit; the other 23 takes passed. A scan of that condition's roll
+showed its repeats preferring different angles (take 1 near −30°, takes 2 and 3 near −22.5°). Rolls are
+now fitted per take with the same ±25° bound (kept, user decision); the holdout protocol fits one roll
+per 0.40 m take accordingly. This was decided before any holdout result was computed. The large and
+length-dependent roll offset at roll 90 (about −10° at 0.30 m, −22° to −30° at 0.50 m) may indicate
+missing physics, for example rest twist; if the gate still fails at the bound, that is the next test.
 
 ## Numerics and qualification
 

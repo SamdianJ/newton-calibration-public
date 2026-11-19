@@ -5,7 +5,7 @@
 
 The rest shape uses the same definition as the Newton adapter (``geometry.rest_strains`` and
 ``geometry.clamp_rotation``). Static equilibrium is solved exactly; there is no settling or drift
-gate. Every solve starts from the unloaded rest shape and ramps gravity in fixed stages, so the
+gate. Each take has its own clamp roll correction (``roll_<roll_key>``). Every solve starts from the unloaded rest shape and ramps gravity in fixed stages, so the
 equilibrium branch depends only on the parameters. Some configurations have more than one stable
 equilibrium; warm starts from other candidates' solutions made the branch depend on solve order and
 thread timing, and are not used. Repeats of one condition share a solve through a cache keyed by the
@@ -39,13 +39,14 @@ class ReferenceCable:
         n = max(8, int(round(length / self.segment)))
         cond = settings["condition"]
         k1n, k2n = knot_names("k1", self.knots), knot_names("k2", self.knots)
-        keys = [*_SHAPE_KEYS, *k1n, *k2n, f"roll_{cond}"]
+        roll_name = f"roll_{settings['roll_key']}"
+        keys = [*_SHAPE_KEYS, *k1n, *k2n, roll_name]
         key = (cond, n, tuple(float(p[k]) for k in keys))
         with self.lock:
             if key in self.cache:
                 return self.cache[key]
         rod = Rod(n, length, float(p["linear_density"]), float(p["radius"]), float(p["gravity"]))
-        roll = -(float(settings["roll_deg"]) + float(p[f"roll_{cond}"])) + float(p["roll_reference_deg"])
+        roll = -(float(settings["roll_deg"]) + float(p[roll_name])) + float(p["roll_reference_deg"])
         clamp = clamp_rotation(CLAMP_TANGENT, roll)
         u0 = rest_strains(length, n, self.knots, [p[k] for k in k1n], [p[k] for k in k2n])
         qc = jnp.asarray(from_scipy(clamp)[0])

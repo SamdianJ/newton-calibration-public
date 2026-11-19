@@ -14,7 +14,7 @@ import numpy as np
 from examples.cable_3d.evidence import experiments, load_records
 from examples.cable_3d.geometry import KNOTS, chain, clamp_rotation, equal_chords, knot_names, rest_strains
 from examples.cable_3d.lm import LevenbergMarquardt
-from examples.cable_3d.run import clamp_distances, parameter_space
+from examples.cable_3d.run import clamp_distances, parameter_space, reference_roll_key
 from examples.cable_3d.validation import ShapeValidator
 from newton_calibration import BatchResult, SimulationError, Template
 
@@ -107,13 +107,14 @@ class EvidenceTests(unittest.TestCase):
         np.testing.assert_allclose(e.reference, [[-0.030, -0.001, 0.0, -0.060, -0.003, 0.0]])
         s = settings[e.id]
         self.assertEqual((s["split"], s["condition"], s["length_key"]), ("development", "030_0", "030"))
+        self.assertEqual(s["roll_key"], "030_0_take1")
         self.assertAlmostEqual(s["band_arcs_m"][-1], np.hypot(0.030, 0.001) + np.hypot(0.030, 0.002), delta=1e-9)
 
 
 @unittest.skipUnless(HAS_NEWTON, "Newton not installed")
 class NewtonCable(unittest.TestCase):
     def setUp(self):
-        self.params = dict(FIXED, bending_rigidity=3e-3, twist_ratio=0.63, roll_080_0=0.0, d0_080=0.0)
+        self.params = dict(FIXED, bending_rigidity=3e-3, twist_ratio=0.63, roll_080_0_take1=0.0, d0_080=0.0)
         for i, name in enumerate(knot_names("k1")):
             self.params[name] = 4.0
             self.params[knot_names("k2")[i]] = 0.0
@@ -126,6 +127,7 @@ class NewtonCable(unittest.TestCase):
             "length_key": "080",
             "roll_deg": 0,
             "condition": "080_0",
+            "roll_key": "080_0_take1",
             "band_arcs_m": [0.0, 0.03, 0.06],
             "initial_bands_m": bands,
         }
@@ -221,7 +223,7 @@ class ReferenceRod(unittest.TestCase):
             "radius": 0.0027,
             "gravity": 9.81,
             "roll_reference_deg": -41.7,
-            "roll_030_0": 0.0,
+            "roll_030_0_take1": 0.0,
             "d0_030": 0.002,
         }
         for n1, n2 in zip(knot_names("k1"), knot_names("k2"), strict=True):
@@ -233,6 +235,7 @@ class ReferenceRod(unittest.TestCase):
             "length_key": "030",
             "roll_deg": 0,
             "condition": "030_0",
+            "roll_key": "030_0_take1",
             "band_arcs_m": [0.0, 0.1, 0.2],
             "initial_bands_m": [[0, 0, 0]] * 3,
         }
@@ -264,7 +267,7 @@ _SIX_KNOTS = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5)
 _BISTABLE = {
     "bending_rigidity": 0.001778,
     "twist_ratio": 0.234035,
-    "roll_050_90": -12.5,
+    "roll_050_90_take1": -12.5,
     "k1_000": -0.060911,
     "k1_100": 0.34176,
     "k1_200": 1.180547,
@@ -281,7 +284,7 @@ _BISTABLE = {
 _NEAR_OPTIMUM = {
     "bending_rigidity": 0.002997,
     "twist_ratio": 0.638755,
-    "roll_050_90": -20.0,
+    "roll_050_90_take1": -20.0,
     "k1_000": 1.939089,
     "k1_100": 2.34176,
     "k1_200": 3.180547,
@@ -301,7 +304,7 @@ _NEAR_OPTIMUM = {
 class ReferenceDeterminism(unittest.TestCase):
     def test_equilibrium_does_not_depend_on_solve_order(self):
         common = {"linear_density": 0.04182 / 1.405, "radius": 0.0027, "gravity": 9.81, "roll_reference_deg": -41.7}
-        settings = {"free_length_m": 0.5, "roll_deg": 90, "condition": "050_90"}
+        settings = {"free_length_m": 0.5, "roll_deg": 90, "condition": "050_90", "roll_key": "050_90_take1"}
         alone = ReferenceCable(0.01, 1e-9, knots=_SIX_KNOTS).solve(settings, {**common, **_BISTABLE})[0]
         after = ReferenceCable(0.01, 1e-9, knots=_SIX_KNOTS)
         after.solve(settings, {**common, **_NEAR_OPTIMUM})
@@ -322,15 +325,24 @@ class FactoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             clamp_distances({"x": {"length_key": "010", "free_length_m": 0.1, "band_arcs_m": [0.0, 0.12]}})
 
-    def test_parameter_space_has_no_tip_knot_or_clamp_distance(self):
+    def test_parameter_space_has_one_roll_per_take(self):
+        settings = {
+            f"{L}_{r}/{rep}": {"roll_key": f"{L}_{r}_{rep}"}
+            for L in ("030", "050")
+            for r in (0, 90, 180, 270)
+            for rep in ("take1", "take2", "take3")
+        }
         baseline = {"parameters": {"bending_rigidity": 3e-3, "twist_ratio": 0.6}}
         for p in ("k1", "k2"):
             for name in knot_names(p):
                 baseline["parameters"][name] = 0.0
-        for c in ("030_90", "030_180", "030_270", "050_0", "050_90", "050_180", "050_270"):
-            baseline["parameters"][f"roll_{c}"] = 0.0
-        names = parameter_space(baseline).names
-        self.assertEqual(len(names), 19)
+        for s in settings.values():
+            baseline["parameters"][f"roll_{s['roll_key']}"] = 0.0
+        names = parameter_space(baseline, settings).names
+        self.assertEqual(reference_roll_key(settings), "030_0_take1")
+        self.assertEqual(len(names), 12 + 23)
+        self.assertNotIn("roll_030_0_take1", names)
+        self.assertIn("roll_050_90_take1", names)
         self.assertFalse(any(n.startswith("d0_") for n in names))
         self.assertEqual(knot_names("k1"), ["k1_100", "k1_200", "k1_300", "k1_400", "k1_500"])
 
