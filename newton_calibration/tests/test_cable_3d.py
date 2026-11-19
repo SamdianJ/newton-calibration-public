@@ -336,25 +336,42 @@ class FactoryTests(unittest.TestCase):
 
 
 class _UnitBox:
-    """Parameter-space stub: the search box is the parameter space (identity mapping)."""
+    """Parameter-space stub: rotated search coordinates and a physical box.
 
-    def __init__(self, start):
+    The physical parameters are the search coordinates rotated by ``rotation``; ``upper`` limits
+    them, as the physical bounds limit a Tuning's orthogonalized search box.
+    """
+
+    def __init__(self, start, rotation=None, upper=np.inf):
         self.baseline = np.asarray(start, dtype=float)
         self.dimension = len(self.baseline)
+        self.rotation = np.eye(self.dimension) if rotation is None else np.asarray(rotation, dtype=float)
+        self.upper = upper
 
     def encode(self, values):
         return np.asarray(values, dtype=float)
 
+    def decode(self, rows):
+        return np.asarray(rows, dtype=float) @ self.rotation.T
 
-def _drive(optimizer, residual, start, *, batches=80, invalid=lambda row: False):
-    """Minimal stand-in for the Tuning loop: ask, evaluate, tell, stop when exhausted."""
-    optimizer.initialize(_UnitBox(start))
+    def check_bounds(self, values):
+        values = np.atleast_2d(values)
+        return np.isfinite(values).all(axis=1) & (values <= self.upper).all(axis=1)
+
+
+def _drive(optimizer, residual, start, *, batches=80, invalid=lambda row: False, space=None):
+    """Minimal stand-in for the Tuning loop: ask, evaluate, tell, stop when exhausted.
+
+    Like Tuning, rows that decode outside the physical bounds become invalid candidates.
+    """
+    space = space or _UnitBox(start)
+    optimizer.initialize(space)
     for _ in range(batches):
         if optimizer.diagnostics()["exhausted"]:
             break
         trials = optimizer.ask(optimizer.batch_size)
         rows = trials.search_values
-        bad = np.array([invalid(r) for r in rows])
+        bad = np.array([invalid(r) for r in rows]) | ~space.check_bounds(space.decode(rows))
         features = np.array([residual(r) for r in rows], dtype=float)
         features[bad] = np.nan
         objectives = np.where(bad, np.inf, np.sum(np.nan_to_num(features) ** 2, axis=1))
@@ -390,6 +407,17 @@ class LevenbergMarquardtTests(unittest.TestCase):
         lm = _drive(LevenbergMarquardt(), residual, [0.1, 0.9], invalid=lambda r: r[1] > 0.95)
         self.assertAlmostEqual(lm.x[0], 1.0, places=9)
         self.assertAlmostEqual(lm.x[1], 0.5, places=4)
+
+    def test_stays_inside_physical_bounds_of_a_rotated_space(self):
+        # physical parameter p0 = (u0 + u1) / sqrt(2) is capped at 0.6 and the optimum presses on it;
+        # forward probes and full steps along most search axes would leave the physical box
+        c = np.sqrt(0.5)
+        space = _UnitBox([0.3, 0.3], rotation=[[c, c], [-c, c]], upper=0.6)
+        residual = lambda u: np.array([(u[0] + u[1]) * c - 0.9, 3.0 * (u[0] - u[1])])  # noqa: E731
+        lm = _drive(LevenbergMarquardt(), residual, [0.3, 0.3], space=space)
+        self.assertTrue(lm.diagnostics()["exhausted"])
+        self.assertAlmostEqual(float((lm.x[0] + lm.x[1]) * c), 0.6, places=4)
+        self.assertAlmostEqual(float(lm.x[0] - lm.x[1]), 0.0, places=4)
 
     def test_failed_probe_and_asking_after_exhaustion_raise(self):
         residual = lambda u: np.array([u[0] - 0.5, u[1] - 0.5])  # noqa: E731

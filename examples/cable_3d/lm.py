@@ -7,11 +7,16 @@ The Evaluator's features are scaled residuals whose squared sum is the objective
 min_x |f(x)|^2 over the unit search box. Each iteration uses two batches of ``dimension + 1``
 candidates through the unchanged ``Tuning.run()`` loop:
 
-1. Jacobian batch: the current point and one forward (or, at the upper bound, backward) difference
-   per search coordinate.
-2. Step batch: Marquardt steps (J^T J + lambda diag(J^T J)) d = -J^T f for a geometric grid of lambda,
-   each projected onto the box. The best valid candidate replaces the current point if it lowers the
-   objective; otherwise the optimizer reports ``exhausted`` and the Decision stops the search.
+1. Jacobian batch: the current point and one forward difference per search coordinate, or a
+   backward difference where the forward probe would leave the parameter bounds.
+2. Step batch: Marquardt steps (J^T J + lambda diag(J^T J)) d = -J^T f for a geometric grid of lambda.
+   Each step is clipped to the search box and then shortened by bisection until it decodes inside
+   the physical parameter bounds; the search box of an orthogonalized parameter space is wider than
+   those bounds. The best candidate replaces the current point if it lowers the objective; otherwise
+   the optimizer reports ``exhausted`` and the Decision stops the search.
+
+Feasibility uses the ``decode`` and ``check_bounds`` of the Parameters passed to ``initialize``, the
+same test the Tuning applies before rollout, so no candidate is proposed that would be rejected.
 
 The optimizer never stops the loop itself and keeps no state outside ``state_dict``. It is
 deterministic: no random numbers are drawn.
@@ -48,6 +53,26 @@ class LevenbergMarquardt(Optimizer):
         self.iterations = 0
         self.last = {}
         self._rows = None
+        self._space = parameters
+        if not self._feasible(self.x[None])[0]:
+            raise ValueError("the initial point decodes outside the parameter bounds")
+
+    def _feasible(self, rows):
+        return np.asarray(self._space.check_bounds(self._space.decode(np.asarray(rows))), dtype=bool)
+
+    def _inside(self, delta, iterations=40):
+        """x + t delta with the largest t in [0, 1] (bisection) that decodes inside the bounds."""
+        candidate = np.clip(self.x + delta, 0.0, 1.0)
+        if self._feasible(candidate[None])[0]:
+            return candidate
+        lo, hi = 0.0, 1.0
+        for _ in range(iterations):
+            mid = 0.5 * (lo + hi)
+            if self._feasible(np.clip(self.x + mid * delta, 0.0, 1.0)[None])[0]:
+                lo = mid
+            else:
+                hi = mid
+        return np.clip(self.x + lo * delta, 0.0, 1.0)
 
     def ask(self, batch_size):
         if batch_size != self.batch_size:
@@ -55,7 +80,13 @@ class LevenbergMarquardt(Optimizer):
         if self.exhausted:
             raise RuntimeError("no further improvement; the Decision should have stopped the search")
         if self.phase == "jacobian":
-            steps = np.where(self.x + self.step <= 1.0, self.step, -self.step)
+            eye = np.eye(self.dimension)
+            forward = self._feasible(np.clip(self.x + self.step * eye, 0.0, 1.0)) & (self.x + self.step <= 1.0)
+            backward = self._feasible(np.clip(self.x - self.step * eye, 0.0, 1.0)) & (self.x - self.step >= 0.0)
+            if not (forward | backward).all():
+                bad = np.flatnonzero(~(forward | backward)).tolist()
+                raise RuntimeError(f"no feasible finite-difference probe for search coordinates {bad}")
+            steps = np.where(forward, self.step, -self.step)
             rows = np.vstack([self.x, self.x + np.diag(steps)])
             self._steps = steps
         else:
@@ -65,7 +96,7 @@ class LevenbergMarquardt(Optimizer):
             rows = []
             for lam in self.lambdas:
                 delta = np.linalg.solve(jtj + lam * np.diag(scale), -grad)
-                rows.append(np.clip(self.x + delta, 0.0, 1.0))
+                rows.append(self._inside(delta))
             rows = np.array(rows)
         self._rows = rows
         return self._batch(rows)
