@@ -13,9 +13,10 @@ import numpy as np
 
 from examples.cable_3d.evidence import experiments, load_records
 from examples.cable_3d.geometry import KNOTS, chain, clamp_rotation, equal_chords, knot_names, rest_strains
+from examples.cable_3d.lm import LevenbergMarquardt
 from examples.cable_3d.run import clamp_distances, parameter_space
 from examples.cable_3d.validation import ShapeValidator
-from newton_calibration import SimulationError, Template
+from newton_calibration import BatchResult, SimulationError, Template
 
 HAS_NEWTON = importlib.util.find_spec("newton") is not None and importlib.util.find_spec("warp") is not None
 HAS_JAX = importlib.util.find_spec("jax") is not None
@@ -332,6 +333,72 @@ class FactoryTests(unittest.TestCase):
         self.assertEqual(len(names), 19)
         self.assertFalse(any(n.startswith("d0_") for n in names))
         self.assertEqual(knot_names("k1"), ["k1_100", "k1_200", "k1_300", "k1_400", "k1_500"])
+
+
+class _UnitBox:
+    """Parameter-space stub: the search box is the parameter space (identity mapping)."""
+
+    def __init__(self, start):
+        self.baseline = np.asarray(start, dtype=float)
+        self.dimension = len(self.baseline)
+
+    def encode(self, values):
+        return np.asarray(values, dtype=float)
+
+
+def _drive(optimizer, residual, start, *, batches=80, invalid=lambda row: False):
+    """Minimal stand-in for the Tuning loop: ask, evaluate, tell, stop when exhausted."""
+    optimizer.initialize(_UnitBox(start))
+    for _ in range(batches):
+        if optimizer.diagnostics()["exhausted"]:
+            break
+        trials = optimizer.ask(optimizer.batch_size)
+        rows = trials.search_values
+        bad = np.array([invalid(r) for r in rows])
+        features = np.array([residual(r) for r in rows], dtype=float)
+        features[bad] = np.nan
+        objectives = np.where(bad, np.inf, np.sum(np.nan_to_num(features) ** 2, axis=1))
+        b = len(rows)
+        optimizer.tell(
+            BatchResult(
+                trials.trial_ids,
+                rows,
+                rows,
+                objectives,
+                np.zeros((b, 2)),
+                np.zeros((b, 0)),
+                ~bad,
+                features,
+                (),
+                {},
+                "train",
+            )
+        )
+    return optimizer
+
+
+class LevenbergMarquardtTests(unittest.TestCase):
+    def test_converges_on_a_curved_valley_inside_the_box(self):
+        residual = lambda u: np.array([10.0 * (u[1] - u[0] ** 2), 0.6 - u[0]])  # noqa: E731
+        lm = _drive(LevenbergMarquardt(), residual, [0.2, 0.8])
+        self.assertTrue(lm.diagnostics()["exhausted"])
+        np.testing.assert_allclose(lm.x, [0.6, 0.36], atol=1e-4)
+
+    def test_respects_the_box_and_skips_invalid_steps(self):
+        # unconstrained minimum at u0 = 1.3 lies outside; steps beyond u1 > 0.7 are invalid
+        residual = lambda u: np.array([u[0] - 1.3, 2.0 * (u[1] - 0.5)])  # noqa: E731
+        lm = _drive(LevenbergMarquardt(), residual, [0.1, 0.9], invalid=lambda r: r[1] > 0.95)
+        self.assertAlmostEqual(lm.x[0], 1.0, places=9)
+        self.assertAlmostEqual(lm.x[1], 0.5, places=4)
+
+    def test_failed_probe_and_asking_after_exhaustion_raise(self):
+        residual = lambda u: np.array([u[0] - 0.5, u[1] - 0.5])  # noqa: E731
+        with self.assertRaises(RuntimeError):
+            _drive(LevenbergMarquardt(), residual, [0.2, 0.2], invalid=lambda r: abs(r[0] - 0.201) < 1e-9)
+        lm = _drive(LevenbergMarquardt(), residual, [0.2, 0.2])
+        self.assertTrue(lm.diagnostics()["exhausted"])
+        with self.assertRaises(RuntimeError):
+            lm.ask(lm.batch_size)
 
 
 class ValidatorTests(unittest.TestCase):

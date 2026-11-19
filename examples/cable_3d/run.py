@@ -38,6 +38,7 @@ from newton_calibration import (
 
 from .evidence import SCALE_M, condition_key, experiments, load_records
 from .geometry import KNOTS, knot_names
+from .lm import LevenbergMarquardt
 from .refrod_asset import ReferenceCableAsset
 from .validation import ShapeValidator
 
@@ -130,8 +131,9 @@ def build_tuning(
     solver="reference",
     device="cuda:0",
     threads=16,
+    optimizer="lm",
     batch_size=16,
-    sigma=0.02,  # in the orthogonalized search box, which is 1.9-3.6x wider than the bounds
+    sigma=0.02,  # CMA-ES only: in the orthogonalized search box, 1.9-3.6x wider than the bounds
     max_generations=60,
     max_seconds=5 * 3600.0,
 ):
@@ -157,6 +159,13 @@ def build_tuning(
         rollout = Rollout(capacity=1, worlds=batch_size, parameter_rtol=2e-5, parameter_atol=1e-9)
     else:
         raise ValueError(f"unknown solver {solver!r}; expected 'reference' or 'newton'")
+    if optimizer == "lm":
+        # two batches per iteration (Jacobian, then Marquardt steps), each of dimension + 1 candidates
+        search, trials_per_batch = LevenbergMarquardt(), parameters.dimension + 1
+    elif optimizer == "cmaes":
+        search, trials_per_batch = CMAES(batch_size=batch_size, sigma=sigma, seed=42), batch_size
+    else:
+        raise ValueError(f"unknown optimizer {optimizer!r}; expected 'lm' or 'cmaes'")
     template = Template(
         numeric_settings=numeric,
         discretization=DISCRETIZATION,
@@ -172,9 +181,9 @@ def build_tuning(
         evaluator=Evaluator(loss="squared_error"),
         parameters=parameters,
         rollout=rollout,
-        optimizer=CMAES(batch_size=batch_size, sigma=sigma, seed=42),
+        optimizer=search,
         decision=Decision(
-            max_trials=batch_size * max_generations,
+            max_trials=trials_per_batch * max_generations,
             max_rollouts=10**7,
             max_generations=max_generations,
             max_seconds=max_seconds,
@@ -194,6 +203,7 @@ def main():
         ap.add_argument(f"--{name}", required=True)
     ap.add_argument("--workspace", default="workspace/cable-3d")
     ap.add_argument("--solver", choices=("reference", "newton"), default="reference")
+    ap.add_argument("--optimizer", choices=("lm", "cmaes"), default="lm")
     ap.add_argument("--device", default="cuda:0", help="Newton solver only")
     ap.add_argument("--threads", type=int, default=16, help="reference solver only: parallel cables")
     ap.add_argument("--run", action="store_true")
@@ -204,6 +214,7 @@ def main():
         thresholds=args.thresholds,
         workspace=args.workspace,
         solver=args.solver,
+        optimizer=args.optimizer,
         device=args.device,
         threads=args.threads,
     )

@@ -120,8 +120,18 @@ The first formal run (Newton, 80 iterations, gate 0.5 mm) ended `rejected_numeri
 
 ## Budget
 
-CMA-ES population 16, initial sigma 0.02 (normalized search coordinates), seed 42; up to 60
-generations or 5 h.
+Optimizer: bounded Levenberg-Marquardt (`lm.py`), an ask/tell member driven by the unchanged
+`Tuning.run()`. Each iteration is a Jacobian batch (current point plus one finite difference of 1e-3
+per search coordinate) and a step batch (Marquardt steps for 20 damping values from 1e-6 to 1e3,
+projected onto the search box); the best step is accepted if it lowers the objective, otherwise the
+optimizer reports `exhausted` and the Decision stops. 20 candidates per batch; up to 60 batches
+(30 iterations) or 5 h. CMA-ES remains available with `--optimizer cmaes`.
+
+Optimizer decision (user, 2026-11-19): CMA-ES did not improve on the baseline. Run
+20261118T171718Z-7a441c51 (sigma 0.02, all proposals valid) exhausted its 5 h budget after 10
+generations with generation bests 57.7 → 36.4 against the baseline's 32.09. From that run's
+sensitivity Jacobian, one sigma along the stiffest search axis changes the features by about 56
+against a baseline feature norm of 5.7. Earlier record:
 
 Sigma decision (user, 2026-11-19): after identifiability the lifecycle searches in the orthogonalized
 Jacobian basis, whose box is 1.9–3.6× wider than the physical bounds. With sigma 0.1, run
