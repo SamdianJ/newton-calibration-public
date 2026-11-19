@@ -11,14 +11,20 @@ candidates through the unchanged ``Tuning.run()`` loop:
    backward difference where the forward probe would leave the parameter bounds; if both leave
    them, the probe is shortened until one fits. A coordinate with no feasible probe at any length is
    blocked by the bounds for that iteration: its Jacobian column is zero and the step does not use it.
-2. Step batch: Marquardt steps (J^T J + lambda diag(J^T J)) d = -J^T f for a geometric grid of lambda.
-   Each step is clipped to the search box and then shortened by bisection until it decodes inside
-   the physical parameter bounds; the search box of an orthogonalized parameter space is wider than
-   those bounds. The best candidate replaces the current point if it lowers the objective; otherwise
+2. Step batch: Marquardt steps (J^T J + lambda diag(J^T J)) d = -J^T f for a geometric grid of lambda,
+   on the active set: a physical parameter that sits on one of its bounds and that the step would
+   push outward is held there (a linear equality on d, since normalized physical coordinates are
+   affine in the search coordinates), and the step is re-solved in the remaining subspace until it
+   pushes no held bound outward; search-box faces are treated the same way. Without this, one
+   parameter on its bound truncates every step to zero length and the search stops while the other
+   directions are unconverged. The step is then clipped to the search box and shortened by bisection
+   until it decodes inside the physical bounds (bounds it reaches part way become active at the next
+   iteration). The best candidate replaces the current point if it lowers the objective; otherwise
    the optimizer reports ``exhausted`` and the Decision stops the search.
 
 Feasibility uses the ``decode`` and ``check_bounds`` of the Parameters passed to ``initialize``, the
-same test the Tuning applies before rollout, so no candidate is proposed that would be rejected.
+same test the Tuning applies before rollout, so no candidate is proposed that would be rejected. The
+active set uses its ``to_normalized`` (bounds at 0 and 1 in normalized coordinates).
 
 The optimizer never stops the loop itself and keeps no state outside ``state_dict``. It is
 deterministic: no random numbers are drawn.
@@ -58,9 +64,56 @@ class LevenbergMarquardt(Optimizer):
         self._space = parameters
         if not self._feasible(self.x[None])[0]:
             raise ValueError("the initial point decodes outside the parameter bounds")
+        # normalized physical coordinates u = origin + x @ map (affine in the search coordinates)
+        self._origin = self._normalized(np.zeros(self.dimension))
+        self._map = self._normalized(np.eye(self.dimension)) - self._origin
+        if not np.allclose(self._normalized(self.x), self._origin + self.x @ self._map, atol=1e-9, rtol=0.0):
+            raise ValueError("normalized physical parameters are not affine in the search coordinates")
 
     def _feasible(self, rows):
         return np.asarray(self._space.check_bounds(self._space.decode(np.asarray(rows))), dtype=bool)
+
+    def _normalized(self, rows):
+        return np.asarray(self._space.to_normalized(self._space.decode(np.asarray(rows))), dtype=np.float64)
+
+    def _active_step(self, jtj, grad, damping, tol=1.0e-9):
+        """Marquardt step with bounds that it would cross from the current point held fixed.
+
+        Returns the step and the indices of the held physical parameters. A physical parameter (or
+        search coordinate) within ``tol`` of a bound, in normalized units, joins the active set when
+        the step moves it outward; the step is then recomputed in the null space of the active rows.
+        """
+        n = self.dimension
+        u = self._origin + self.x @ self._map
+        rows, held, held_box = [], set(), set()
+        for _ in range(n + len(u) + 1):
+            if rows:
+                c = np.array(rows)
+                _, sv, vt = np.linalg.svd(c)
+                rank = int(np.sum(sv > 1e-12 * max(1.0, sv[0])))
+                basis = vt[rank:].T
+                if basis.shape[1] == 0:
+                    return np.zeros(n), sorted(held)
+            else:
+                basis = np.eye(n)
+            reduced = basis.T @ (jtj + damping) @ basis
+            delta = basis @ np.linalg.solve(reduced, -(basis.T @ grad))
+            du = delta @ self._map
+            new_p = [j for j in np.flatnonzero(((u <= tol) & (du < 0)) | ((u >= 1 - tol) & (du > 0))) if j not in held]
+            new_x = [
+                i
+                for i in np.flatnonzero(((self.x <= tol) & (delta < 0)) | ((self.x >= 1 - tol) & (delta > 0)))
+                if i not in held_box
+            ]
+            if not new_p and not new_x:
+                return delta, sorted(held)
+            for j in new_p:
+                held.add(int(j))
+                rows.append(self._map[:, j])
+            for i in new_x:
+                held_box.add(int(i))
+                rows.append(np.eye(n)[i])
+        raise RuntimeError("active-set step did not settle; this should not happen")
 
     def _probe(self, i, min_step=1.0e-8):
         """Signed finite-difference step along search coordinate i that stays inside the bounds.
@@ -107,10 +160,11 @@ class LevenbergMarquardt(Optimizer):
             jtj = self.jacobian.T @ self.jacobian
             grad = self.jacobian.T @ self.f
             scale = np.maximum(np.diag(jtj), 1e-12 * max(1.0, float(np.max(np.diag(jtj)))))
-            rows = []
+            rows, self._held = [], []
             for lam in self.lambdas:
-                delta = np.linalg.solve(jtj + lam * np.diag(scale), -grad)
+                delta, held = self._active_step(jtj, grad, lam * np.diag(scale))
                 rows.append(self._inside(delta))
+                self._held.append(held)
             rows = np.array(rows)
         self._rows = rows
         return self._batch(rows)
@@ -146,6 +200,7 @@ class LevenbergMarquardt(Optimizer):
             step_length=float(np.linalg.norm(self._rows[best] - self.x)),
             valid_steps=int(valid.sum()),
             improved=bool(improved),
+            held_parameters=[self._name(j) for j in self._held[best]],
         )
         if improved:
             self.x = self._rows[best].copy()
@@ -153,6 +208,10 @@ class LevenbergMarquardt(Optimizer):
             self.phase = "jacobian"
         else:
             self.exhausted = True
+
+    def _name(self, j):
+        names = getattr(self._space, "names", None)
+        return names[j] if names is not None else int(j)
 
     def diagnostics(self):
         return {

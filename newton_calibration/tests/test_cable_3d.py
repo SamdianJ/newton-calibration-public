@@ -350,11 +350,14 @@ class FactoryTests(unittest.TestCase):
 class _UnitBox:
     """Parameter-space stub: rotated search coordinates and a physical box.
 
-    The physical parameters are the search coordinates rotated by ``rotation``; ``upper`` limits
-    them, as the physical bounds limit a Tuning's orthogonalized search box.
+    The physical parameters are the search coordinates rotated by ``rotation``; they lie in
+    [LOWER, upper], as the physical bounds limit a Tuning's orthogonalized search box. The lower
+    bound is far enough away that it never binds.
     """
 
-    def __init__(self, start, rotation=None, upper=np.inf):
+    LOWER = -10.0
+
+    def __init__(self, start, rotation=None, upper=10.0):
         self.baseline = np.asarray(start, dtype=float)
         self.dimension = len(self.baseline)
         self.rotation = np.eye(self.dimension) if rotation is None else np.asarray(rotation, dtype=float)
@@ -366,9 +369,12 @@ class _UnitBox:
     def decode(self, rows):
         return np.asarray(rows, dtype=float) @ self.rotation.T
 
+    def to_normalized(self, values):
+        return (np.asarray(values, dtype=float) - self.LOWER) / (self.upper - self.LOWER)
+
     def check_bounds(self, values):
         values = np.atleast_2d(values)
-        return np.isfinite(values).all(axis=1) & (values <= self.upper).all(axis=1)
+        return np.isfinite(values).all(axis=1) & (values <= self.upper).all(axis=1) & (values >= self.LOWER).all(axis=1)
 
 
 def _drive(optimizer, residual, start, *, batches=80, invalid=lambda row: False, space=None):
@@ -449,6 +455,26 @@ class LevenbergMarquardtTests(unittest.TestCase):
         lm = _drive(LevenbergMarquardt(), residual, [0.5, 0.5], space=space)
         self.assertTrue(lm.diagnostics()["exhausted"])
         np.testing.assert_allclose(space.decode(lm.x[None])[0], [0.6, 0.6], atol=1e-4)
+
+    def test_slides_along_an_active_physical_bound(self):
+        # p0 = (u0 + u1) / sqrt(2) starts 1e-4 below its 0.6 cap and its optimum (0.9) lies beyond it;
+        # the free direction p1 = (u1 - u0) / sqrt(2) starts far from its optimum 0. The scaled problem
+        # is isotropic, so every Marquardt step raises p0 by 0.3 / (1 + lambda'): without an active
+        # set each step is cut at the cap and the search stops with p1 unconverged.
+        c = np.sqrt(0.5)
+        rotation = np.array([[c, c], [-c, c]])
+        start = np.linalg.solve(rotation, [0.6 - 1e-4, 0.3])
+        space = _UnitBox(start, rotation=rotation, upper=0.6)
+
+        def residual(u):
+            p = space.decode(u[None])[0]
+            return np.array([p[0] - 0.9, 2.0 * p[1]])
+
+        lm = _drive(LevenbergMarquardt(), residual, start, space=space)
+        self.assertTrue(lm.diagnostics()["exhausted"])
+        p = space.decode(lm.x[None])[0]
+        self.assertAlmostEqual(float(p[0]), 0.6, places=6)
+        self.assertAlmostEqual(float(p[1]), 0.0, places=4)
 
     def test_failed_probe_and_asking_after_exhaustion_raise(self):
         residual = lambda u: np.array([u[0] - 0.5, u[1] - 0.5])  # noqa: E731
