@@ -131,10 +131,23 @@ The first formal run (Newton, 80 iterations, gate 0.5 mm) ended `rejected_numeri
 
 Optimizer: bounded Levenberg-Marquardt (`lm.py`), an ask/tell member driven by the unchanged
 `Tuning.run()`. Each iteration is a Jacobian batch (current point plus one finite difference of 1e-3
-per search coordinate) and a step batch (Marquardt steps for 20 damping values from 1e-6 to 1e3,
-projected onto the search box); the best step is accepted if it lowers the objective, otherwise the
-optimizer reports `exhausted` and the Decision stops. 36 candidates per batch (35 parameters + 1); up
-to 60 batches (30 iterations) or 12 h.
+per search coordinate, shortened or reversed at the bounds) and a step batch (Marquardt steps for 36
+damping values from 1e-6 to 1e3). A physical parameter on a bound that the step would push outward is
+placed exactly on that bound and held there, and the step is re-solved on the remaining subspace; it
+is then kept inside the search box and the physical bounds by bisection, at least 1e-13 inside them. The best step is accepted if it lowers
+the objective, otherwise the optimizer reports `exhausted` and the Decision stops. 36 candidates per
+batch (35 parameters + 1); up to 60 batches (30 iterations) or 12 h.
+
+Optimizer defects found in S2 runs, each fixed with a regression test that failed before the fix:
+run 20261119T111953Z-b4c27fdf stopped before its first step because probes of length 1e-3 left the
+bounds in both directions at a corner (0b57c83: shortened probes, pinned coordinates blocked); run
+20261119T173003Z-a86bd4cc stopped after one step of length 1e-4 because roll_050_90_take1 sat on its
+-25 deg bound and every step pushed it outward, so bisection cut every candidate to zero length with
+the other directions unconverged (8fc5799: active bounds held in the step); run
+20261119T175706Z-e668933b was stopped at iteration 2 (objective 26.31 → 21.97) because the held roll
+sat 9.9e-13 beyond its bound, inside the check_bounds round-off, and the Tuning's batch decode rejected
+3 of 36 step candidates, so a rejected Jacobian probe could have aborted the run (4420612: held
+parameters exactly on the bound, candidates 1e-13 inside). None of these was a converged outcome.
 
 Budget decision (user, 2026-11-19): run 20261119T054513Z-2016bdaf (per-take rolls) passed numerical
 qualification but exhausted its 5 h budget in the second of three sensitivity batches (1456 of 1680
@@ -154,6 +167,33 @@ invalid_parameters per generation); the valid ones scored 745–1168 against the
 after 13 generations the best was still the baseline. That run was stopped. At sigma 0.02 about 95 %
 of proposals around the baseline fall inside the bounds.
 With the reference rod one generation is 8 conditions × 16 candidates solved on CPU threads.
+
+## Outcome
+
+Run 20261119T183659Z-c13ea6b3 (commit 4420612; reference rod, float64, CPU) ended `unvalidated`
+with every training-side check passed:
+- numerical qualification and the retest at the final point: h/2 changes features by ≤ 0.0065 and
+  ≤ 0.0047, tolerance/10 by ≤ 1e-7, against the 0.0147 gate;
+- identifiability 35 of 35, conclusive (singular values 325 to 6.8);
+- Levenberg-Marquardt, 15 iterations, objective 26.31 → 21.93, stopped when no step improved;
+  roll_050_90_take1 held at its −25° bound from iteration 2;
+- training retest: 24 of 24 takes pass; worst point RMS 15.59 mm (0.50 m roll 180 take 3), worst
+  maximum error 25.33 mm; 0.50 m roll 90 take 1, which failed earlier runs, at 13.44 mm.
+
+Fitted values: EI 3.01e-3 N m², GJ/EI 0.70; development roll corrections −10° to +8° except the
+0.50 m roll-90 takes (−25°, −18.9°, −17.7°).
+
+External validation (commit 320de18, `validate_holdout.py`, approved thresholds) on the 12 static
+0.40 m takes (13 sealed, Take_099 excluded as a naming conflict): PASSED. Worst take point RMS
+15.7 mm and maximum error 27.6 mm (roll 180 take 3); condition mean-shape RMS 6.4–9.9 mm. The
+protocol text in the thresholds file still describes one roll per condition; the per-take refit
+used here was decided on 2026-11-19, before any holdout result.
+
+Caveat: the refitted 0.40 m roll corrections are large, −20.5° to −23.5° at roll 180 and −10.5° to
+−12.5° at roll 0, where the development rolls at those conditions were −10° to +2° and −6° to +4°.
+The ±25° per-take roll absorbs part of the shape mismatch; a clamp that slips by 20° between repeats
+is not expected. Together with the −25° bound at 0.50 m roll 90, this points to physics the model
+lacks (for example rest twist or an unmodelled clamp offset) rather than to clamp variation alone.
 
 ## Open items
 
