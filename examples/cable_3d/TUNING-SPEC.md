@@ -189,6 +189,17 @@ External validation (commit 320de18, `validate_holdout.py`, approved thresholds)
 protocol text in the thresholds file still describes one roll per condition; the per-take refit
 used here was decided on 2026-11-19, before any holdout result.
 
+Newton deployment check (`newton_check.py`, recorded, not a gate): at the fitted parameters and the
+same rolls and clamp distances, SolverVBD (float32, CUDA, one RTX 5880 Ada; 10 mm segments, the
+case's Newton numerics: dt 0.25 ms, 80 iterations, 9 s settling) against the reference rod (float64,
+CPU): 0.4–0.9 mm point RMS at 0.30 m, 1.2–4.4 mm at 0.50 m (worst 0.50 m roll 90 and roll 180,
+maximum 7.8 mm), 0.9–2.3 mm on the 0.40 m holdout. Newton against measurement: worst 16.8 mm RMS
+(0.50 m roll 90 take 1, reference 13.4 mm) and 25.0 mm maximum on the development takes; 13.6 mm and
+24.1 mm on the holdout. The largest Newton–reference gaps are where the Newton convergence study
+already showed iteration dependence (0.50 m roll 90), so they are Newton's unconverged statics, not
+a change of the fit. Where Newton lies closer to the measurement than the reference does, that is
+not evidence that Newton is more accurate.
+
 Caveat: the refitted 0.40 m roll corrections are large, −20.5° to −23.5° at roll 180 and −10.5° to
 −12.5° at roll 0, where the development rolls at those conditions were −10° to +2° and −6° to +4°.
 The ±25° per-take roll absorbs part of the shape mismatch; a clamp that slips by 20° between repeats
