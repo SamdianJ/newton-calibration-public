@@ -204,7 +204,20 @@ Caveat: the refitted 0.40 m roll corrections are large, −20.5° to −23.5° a
 −12.5° at roll 0, where the development rolls at those conditions were −10° to +2° and −6° to +4°.
 The ±25° per-take roll absorbs part of the shape mismatch; a clamp that slips by 20° between repeats
 is not expected. Together with the −25° bound at 0.50 m roll 90, this points to physics the model
-lacks (for example rest twist or an unmodelled clamp offset) rather than to clamp variation alone.
+lacks rather than to clamp variation alone.
+
+Rest-twist check (2026-11-20, development takes only; the 0.40 m holdout has been seen and is not
+used to design model changes). With equal bending stiffness about both cross-section axes, a material
+rest twist τ0(σ) is equivalent to rotating the rest-curvature field by −∫τ0 dσ and shifting each
+free length's clamp roll by a constant: the energy is invariant under re-gauging the material frame
+about the tangent. Numerically, a 0.50 m take with τ0 = 0.5 rad/m and the re-gauged zero-twist model
+differ by 0.004 mm (10 mm segments) and 0.001 mm (5 mm). With a free knot field and free per-take
+rolls, rest twist therefore adds no fitting freedom; it can only relabel a per-length roll offset.
+The fitted development rolls are mostly a sin(roll) term, −6.6° at 0.30 m and −13.1° at 0.50 m
+(cos term < 0.4°, repeat scatter 1.7–2.9° RMS); the per-length constant differs by −6.4°, and
+removing it leaves 7.7° of the 8.4° RMS. Rest twist is not the explanation. A clamp that yields to
+the gravity torque about its axis does not explain it either: one compliance fits the corrections
+with R² 0.29 (0.41 with a per-length offset), and the sign matches yielding in 15 of 24 takes.
 
 ## Open items
 
