@@ -219,6 +219,18 @@ removing it leaves 7.7° of the 8.4° RMS. Rest twist is not the explanation. A 
 the gravity torque about its axis does not explain it either: one compliance fits the corrections
 with R² 0.29 (0.41 with a per-length offset), and the sign matches yielding in 15 of 24 takes.
 
+Clamp-orientation check (2026-11-20/21, development takes only, diagnostic fits outside the
+lifecycle, same model and objective). The clamp frame was rotated by a yaw about the vertical and a
+pitch about the horizontal normal. Added to the S2 parameters (37 in all), the fit reached objective
+10.63 from 21.93, worst take 8.1 mm RMS, yaw −2.6°, pitch +0.6°; the 0.30 m roll corrections shrank
+to a 1.8° sin(roll) term, but at 0.50 m a 9.6° sin(roll) term and −23.5° on 0.50 m roll 90 take 1
+remained. Replacing all per-take rolls by yaw, pitch and one 0.50 m roll offset (15 parameters) gave
+23.60, with two takes over the 32 mm maximum-error limit. An independent estimate from the measured
+near-clamp bands (mean direction of the first chords over the four rolls, minus the same for the S2
+model) gives yaw −0.7 ± 0.7° and +0.1 ± 1.2° at 0.30 m and −1.0 ± 0.8° and −1.4 ± 1.2° at 0.50 m
+(line fit over three bands and first chord); the per-roll values scatter by ±4–6°. It has the sign of
+the fitted yaw but about half its size, and does not rule out zero.
+
 ## Open items
 
 - The lifecycle's sensitivity anchors put all parameters at 25 % / 75 % of their bounds; a probe whose
