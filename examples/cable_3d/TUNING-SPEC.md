@@ -231,6 +231,41 @@ model) gives yaw −0.7 ± 0.7° and +0.1 ± 1.2° at 0.30 m and −1.0 ± 0.8°
 (line fit over three bands and first chord); the per-roll values scatter by ±4–6°. It has the sign of
 the fitted yaw but about half its size, and does not rule out zero.
 
+## Outcome with clamp tilt
+
+Decision (user, 2026-11-22): add a clamp tilt common to all takes (yaw about the vertical, pitch
+about the horizontal normal, ±5°), after diagnostic fits on three development subsets found yaw
+−2.61°, −2.64° and −2.59°. Two further diagnostics, both on development takes only: fitting take 1
+and takes 2–3 separately showed that material memory between takes (residual deformation after a
+lift carried into the next take, also across re-clamping) affects take 1 most but does not remove
+the 0.50 m sin(roll) pattern; a separate twist ratio for 0.50 m left the objective at 10.62 and that
+pattern unchanged.
+
+Run 20261122T033903Z-f33ddaf1 (commit 315a034; reference rod, float64, CPU; 37 parameters, baseline
+the previous S2 candidate with zero tilt, objective 21.93) ended `unvalidated` with every
+training-side check passed: qualification h/2 0.0064 and tolerance/10 9e-8, retest 0.0052 and
+6e-8 (gate 0.0147); identifiability 37 of 37, conclusive (singular values 664 to 2.45); LM 3
+iterations to 10.63; training retest 24 of 24, worst point RMS 8.14 mm (0.50 m roll 90 take 1),
+worst maximum 14.27 mm. Fitted: yaw −2.61°, pitch +0.59°, EI 3.10e-3 N m², GJ/EI 0.64. Roll
+corrections: 0.30 m −6.6° to +3.0° (10 of 11 within ±3.1°); 0.50 m a constant −7.0° plus a
+−9.6° sin(roll) term, −23.6° to +4.0°. A run before the solver fix ended `rejected_numerics` in
+qualification (20261122T010614Z-9f8dfd36): a Newton step's energy decrease fell below the energy
+round-off; fixed in 315a034.
+
+Holdout (0.40 m, same protocol; a consistency check only, since these shapes were seen before this
+model change): PASSED, worst take point RMS 12.6 mm, maximum 15.1 mm, condition mean-shape RMS
+3.5–10.0 mm. Refitted rolls −5° to −19.5°, mostly a common −12.6° at that length. The per-length
+roll constant (0.30 m −0.8°, 0.40 m −12.6°, 0.50 m −7.0°) is a gauge freedom: a rest twist of the
+cable or an imperfect roll mark produces exactly this, and the model cannot predict it for a new
+free length; a deployment at another length needs that roll measured or refitted.
+
+Newton deployment check at this candidate (CUDA float32, 10 mm): Newton within 4.4 mm RMS of the
+reference (0.50 m roll 90), Newton against measurement worst 11.4 mm RMS on development takes and
+11.8 mm on the holdout.
+
+Unexplained: the 0.50 m sin(roll) term of about −9.6° (−7° in takes 2–3). It is not twist
+stiffness and not the memory between takes.
+
 ## Open items
 
 - The lifecycle's sensitivity anchors put all parameters at 25 % / 75 % of their bounds; a probe whose
