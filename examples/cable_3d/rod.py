@@ -28,7 +28,7 @@ from scipy.spatial.transform import Rotation
 
 from newton_calibration import Asset, BatchEnvironment, Environment, SimulationError, Trace
 
-from .geometry import CLAMP_TANGENT, KNOTS, chain, clamp_rotation, initial_curve, knot_names, rest_strains
+from .geometry import KNOTS, chain, clamp_frame, initial_curve, knot_names, rest_strains
 
 
 def _quat(rotation):
@@ -105,10 +105,7 @@ class CableModel:
         length = float(settings["free_length_m"])
         n = max(8, int(round(length / self.segment)))
         h = length / n
-        roll = -(float(settings["roll_deg"]) + float(p[f"roll_{settings['roll_key']}"])) + float(
-            p["roll_reference_deg"]
-        )
-        clamp = clamp_rotation(CLAMP_TANGENT, roll)
+        clamp = clamp_frame(settings, p)
         strains = rest_strains(length, n, KNOTS, [p[k] for k in knot_names("k1")], [p[k] for k in knot_names("k2")])
         rots, nodes = chain(clamp, strains, h)
         t0 = clamp.apply([0.0, 0.0, 1.0])

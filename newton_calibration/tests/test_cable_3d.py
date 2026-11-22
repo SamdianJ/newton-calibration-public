@@ -12,7 +12,15 @@ from pathlib import Path
 import numpy as np
 
 from examples.cable_3d.evidence import experiments, load_records
-from examples.cable_3d.geometry import KNOTS, chain, clamp_rotation, equal_chords, knot_names, rest_strains
+from examples.cable_3d.geometry import (
+    KNOTS,
+    chain,
+    clamp_frame,
+    clamp_rotation,
+    equal_chords,
+    knot_names,
+    rest_strains,
+)
 from examples.cable_3d.lm import LevenbergMarquardt
 from examples.cable_3d.run import clamp_distances, parameter_space, reference_roll_key
 from examples.cable_3d.validation import ShapeValidator
@@ -40,6 +48,9 @@ def _record(length, roll, repeat, pts_mm):
         "file": "synthetic",
         "pre": {"shape_mm": pts_mm},
     }
+
+
+_NO_TILT = {"clamp_yaw_deg": 0.0, "clamp_pitch_deg": 0.0}
 
 
 class Geometry(unittest.TestCase):
@@ -79,6 +90,18 @@ class Geometry(unittest.TestCase):
         self.assertAlmostEqual(float(np.dot(a, b)), 0.0, places=8)
         self.assertAlmostEqual(np.linalg.norm(a), np.linalg.norm(b), places=10)
 
+    def test_clamp_tilt_turns_the_clamp_axis(self):
+        settings = {"roll_deg": 90, "roll_key": "050_90_take1"}
+        p = {"roll_050_90_take1": 0.0, "roll_reference_deg": -41.7, "clamp_yaw_deg": -2.0, "clamp_pitch_deg": 3.0}
+        axis = clamp_frame(settings, p).apply([0.0, 0.0, 1.0])
+        c, s = np.cos(np.deg2rad(3.0)), np.sin(np.deg2rad(3.0))
+        cy, sy = np.cos(np.deg2rad(-2.0)), np.sin(np.deg2rad(-2.0))
+        np.testing.assert_allclose(axis, [-c * cy, -s, c * sy], atol=1e-12)
+        untilted = clamp_frame(settings, {**p, "clamp_yaw_deg": 0.0, "clamp_pitch_deg": 0.0})
+        np.testing.assert_allclose(untilted.as_matrix(), clamp_rotation([-1.0, 0.0, 0.0], -90 - 41.7).as_matrix())
+        with self.assertRaises(KeyError):
+            clamp_frame(settings, {"roll_050_90_take1": 0.0, "roll_reference_deg": -41.7})
+
     def test_degenerate_clamp_direction_raises(self):
         with self.assertRaises(ValueError):
             clamp_rotation([0.0, 1.0, 0.0], 0.0)
@@ -114,7 +137,7 @@ class EvidenceTests(unittest.TestCase):
 @unittest.skipUnless(HAS_NEWTON, "Newton not installed")
 class NewtonCable(unittest.TestCase):
     def setUp(self):
-        self.params = dict(FIXED, bending_rigidity=3e-3, twist_ratio=0.63, roll_080_0_take1=0.0, d0_080=0.0)
+        self.params = dict(FIXED, bending_rigidity=3e-3, twist_ratio=0.63, roll_080_0_take1=0.0, d0_080=0.0, **_NO_TILT)
         for i, name in enumerate(knot_names("k1")):
             self.params[name] = 4.0
             self.params[knot_names("k2")[i]] = 0.0
@@ -225,6 +248,7 @@ class ReferenceRod(unittest.TestCase):
             "roll_reference_deg": -41.7,
             "roll_030_0_take1": 0.0,
             "d0_030": 0.002,
+            **_NO_TILT,
         }
         for n1, n2 in zip(knot_names("k1"), knot_names("k2"), strict=True):
             p[n1], p[n2] = 3.0, 0.0
@@ -303,7 +327,13 @@ _NEAR_OPTIMUM = {
 @unittest.skipUnless(HAS_JAX, "jax not installed (examples.cable_3d needs the rod extra)")
 class ReferenceDeterminism(unittest.TestCase):
     def test_equilibrium_does_not_depend_on_solve_order(self):
-        common = {"linear_density": 0.04182 / 1.405, "radius": 0.0027, "gravity": 9.81, "roll_reference_deg": -41.7}
+        common = {
+            "linear_density": 0.04182 / 1.405,
+            "radius": 0.0027,
+            "gravity": 9.81,
+            "roll_reference_deg": -41.7,
+            **_NO_TILT,
+        }
         settings = {"free_length_m": 0.5, "roll_deg": 90, "condition": "050_90", "roll_key": "050_90_take1"}
         alone = ReferenceCable(0.01, 1e-9, knots=_SIX_KNOTS).solve(settings, {**common, **_BISTABLE})[0]
         after = ReferenceCable(0.01, 1e-9, knots=_SIX_KNOTS)
@@ -332,7 +362,7 @@ class FactoryTests(unittest.TestCase):
             for r in (0, 90, 180, 270)
             for rep in ("take1", "take2", "take3")
         }
-        baseline = {"parameters": {"bending_rigidity": 3e-3, "twist_ratio": 0.6}}
+        baseline = {"parameters": {"bending_rigidity": 3e-3, "twist_ratio": 0.6, **_NO_TILT}}
         for p in ("k1", "k2"):
             for name in knot_names(p):
                 baseline["parameters"][name] = 0.0
@@ -340,7 +370,8 @@ class FactoryTests(unittest.TestCase):
             baseline["parameters"][f"roll_{s['roll_key']}"] = 0.0
         names = parameter_space(baseline, settings).names
         self.assertEqual(reference_roll_key(settings), "030_0_take1")
-        self.assertEqual(len(names), 12 + 23)
+        self.assertEqual(len(names), 12 + 2 + 23)
+        self.assertIn("clamp_yaw_deg", names)
         self.assertNotIn("roll_030_0_take1", names)
         self.assertIn("roll_050_90_take1", names)
         self.assertFalse(any(n.startswith("d0_") for n in names))

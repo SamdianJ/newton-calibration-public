@@ -37,7 +37,7 @@ from newton_calibration import (
 )
 
 from .evidence import SCALE_M, experiments, load_records
-from .geometry import KNOTS, knot_names
+from .geometry import CLAMP_TILT_KEYS, KNOTS, knot_names
 from .lm import LevenbergMarquardt
 from .refrod_asset import ReferenceCableAsset
 from .validation import ShapeValidator
@@ -112,6 +112,7 @@ def parameter_space(baseline, settings):
     """Free parameters around the baseline (values from the baseline file, bounds fixed here).
 
     Every take has its own clamp roll correction (re-clamped between repeats), except the reference.
+    The clamp tilt (yaw and pitch of the clamp axis in the mocap frame) is common to all takes.
     """
     b = baseline["parameters"]
     defs = [
@@ -121,6 +122,8 @@ def parameter_space(baseline, settings):
     for prefix in ("k1", "k2"):
         for name in knot_names(prefix):
             defs.append(Parameter(name, (b[name] - 4.0, b[name] + 4.0), b[name], "1/m"))
+    for name in CLAMP_TILT_KEYS:
+        defs.append(Parameter(name, (-5.0, 5.0), b[name], "deg"))
     reference = reference_roll_key(settings)
     for roll_key in sorted({s["roll_key"] for s in settings.values()} - {reference}):
         key = f"roll_{roll_key}"

@@ -38,6 +38,26 @@ def clamp_rotation(tangent, roll_deg, up=(0.0, 1.0, 0.0)):
     return frame * Rotation.from_rotvec(np.deg2rad(roll_deg) * np.array([0.0, 0.0, 1.0]))
 
 
+CLAMP_TILT_KEYS = ("clamp_yaw_deg", "clamp_pitch_deg")
+
+
+def clamp_frame(settings, p):
+    """Clamp frame of one take: nominal tangent, roll, then the clamp tilt in the mocap frame.
+
+    The roll is the nominal setting plus that take's correction, about the clamp axis. The tilt
+    rotates the whole clamp rigidly: pitch about the horizontal normal +Z, then yaw about the
+    vertical +Y. Runs recorded before the tilt was a parameter have no tilt keys and are rejected.
+    """
+    missing = [k for k in CLAMP_TILT_KEYS if k not in p]
+    if missing:
+        raise KeyError(f"parameters lack the clamp tilt {missing}; runs before the tilt need their own commit")
+    roll = -(float(settings["roll_deg"]) + float(p[f"roll_{settings['roll_key']}"])) + float(p["roll_reference_deg"])
+    tilt = Rotation.from_rotvec(
+        np.deg2rad(float(p["clamp_yaw_deg"])) * np.array([0.0, 1.0, 0.0])
+    ) * Rotation.from_rotvec(np.deg2rad(float(p["clamp_pitch_deg"])) * np.array([0.0, 0.0, 1.0]))
+    return tilt * clamp_rotation(CLAMP_TANGENT, roll)
+
+
 def rest_strains(length, n, knots, k1, k2):
     """Rest rotation vectors (n, 3) of the n joints for a curvature field on knots (m from the tip).
 

@@ -4,9 +4,10 @@
 """Static-shape Asset on the float64 reference rod (``refrod``), interchangeable with rod.py.
 
 The rest shape uses the same definition as the Newton adapter (``geometry.rest_strains`` and
-``geometry.clamp_rotation``). Static equilibrium is solved exactly; there is no settling or drift
-gate. Each take has its own clamp roll correction (``roll_<roll_key>``). Every solve starts from the unloaded rest shape and ramps gravity in fixed stages, so the
-equilibrium branch depends only on the parameters. Some configurations have more than one stable
+``geometry.clamp_frame``). Static equilibrium is solved exactly; there is no settling or drift
+gate. Each take has its own clamp roll correction (``roll_<roll_key>``); the clamp tilt
+(``clamp_yaw_deg``, ``clamp_pitch_deg``) is common to all takes. Every solve starts from the
+unloaded rest shape and ramps gravity in fixed stages, so the equilibrium branch depends only on the parameters. Some configurations have more than one stable
 equilibrium; warm starts from other candidates' solutions made the branch depend on solve order and
 thread timing, and are not used. Repeats of one condition share a solve through a cache keyed by the
 shape parameters. The applied parameters reported back are those used to build the rod.
@@ -20,10 +21,18 @@ import numpy as np
 
 from newton_calibration import Asset, BatchEnvironment, Environment, SimulationError, Trace
 
-from .geometry import CLAMP_TANGENT, KNOTS, chain, clamp_rotation, knot_names, rest_strains
+from .geometry import CLAMP_TILT_KEYS, KNOTS, chain, clamp_frame, knot_names, rest_strains
 from .refrod import Rod, from_scipy, solve_static
 
-_SHAPE_KEYS = ("bending_rigidity", "twist_ratio", "linear_density", "radius", "gravity", "roll_reference_deg")
+_SHAPE_KEYS = (
+    "bending_rigidity",
+    "twist_ratio",
+    "linear_density",
+    "radius",
+    "gravity",
+    "roll_reference_deg",
+    *CLAMP_TILT_KEYS,
+)
 
 
 class ReferenceCable:
@@ -41,13 +50,12 @@ class ReferenceCable:
         k1n, k2n = knot_names("k1", self.knots), knot_names("k2", self.knots)
         roll_name = f"roll_{settings['roll_key']}"
         keys = [*_SHAPE_KEYS, *k1n, *k2n, roll_name]
+        clamp = clamp_frame(settings, p)  # raises for parameters without the clamp tilt
         key = (cond, n, tuple(float(p[k]) for k in keys))
         with self.lock:
             if key in self.cache:
                 return self.cache[key]
         rod = Rod(n, length, float(p["linear_density"]), float(p["radius"]), float(p["gravity"]))
-        roll = -(float(settings["roll_deg"]) + float(p[roll_name])) + float(p["roll_reference_deg"])
-        clamp = clamp_rotation(CLAMP_TANGENT, roll)
         u0 = rest_strains(length, n, self.knots, [p[k] for k in k1n], [p[k] for k in k2n])
         qc = jnp.asarray(from_scipy(clamp)[0])
         EI = float(p["bending_rigidity"])
