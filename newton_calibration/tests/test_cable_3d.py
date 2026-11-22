@@ -33,6 +33,7 @@ if HAS_JAX:
 
     from examples.cable_3d.refrod import Rod, from_scipy, solve_static
     from examples.cable_3d.refrod_asset import ReferenceCable, ReferenceCableAsset
+    from examples.cable_3d.refrod_dyn import Material, Simulator, modes
 if HAS_NEWTON:
     from examples.cable_3d.rod import CableModel, StaticCableAsset
     from examples.cable_3d.run import BASE_NUMERIC, FIXED
@@ -377,6 +378,52 @@ class ReferenceRoundOff(unittest.TestCase):
         self.assertNotIsInstance(out, SimulationError)
         coarse = ReferenceCable(0.01, 1e-9).solve(settings, p)
         self.assertLess(float(np.abs(out[0] - coarse[0]).max()), 1e-6)
+
+
+@unittest.skipUnless(HAS_JAX, "jax not installed (examples.cable_3d needs the rod extra)")
+class ReferenceDynamics(unittest.TestCase):
+    """Short 0.10 m rod (10 segments): the variational integrator against linear modes and energy."""
+
+    def setUp(self):
+        self.rod = Rod(10, 0.1, 0.03, 0.0027)
+        clamp = clamp_rotation([-1.0, 0.0, 0.0], 30.0)
+        self.u0 = rest_strains(0.1, 10, [0.0, 0.1], [3.0, 3.0], [1.0, 1.0])
+        self.qc = jnp.asarray(from_scipy(clamp)[0])
+        rots, _ = chain(clamp, self.u0, self.rod.h)
+        self.c = np.array([3e-3, 3e-3, 2e-3])
+        self.q_eq = solve_static(
+            self.rod, jnp.asarray(from_scipy(rots)), self.qc, jnp.asarray(self.u0), 3e-3, 2e-3, tol=1e-11
+        )
+        self.f = modes(self.rod, self.q_eq, self.qc, self.u0, self.c, count=2)
+
+    def _release(self, sim, eps, dt, steps):
+        tip = sim.points(self.q_eq, 0.1)[0]
+        q, _ = sim.quasi_static(self.q_eq, eps, 1.0, 50.0, tip + np.array([0.0, 2e-3, 0.0]), 0.1)
+        q_prev, ys, energy = q, [], []
+        for _ in range(steps):
+            q_next, eps = sim.dynamic(q_prev, q, eps, dt)
+            q_prev, q = q, q_next
+            ys.append(sim.points(q, 0.1)[0, 1] - tip[1])
+            energy.append(sim.energy(q_prev, q, eps, dt))
+        return np.array(ys), np.array(energy)
+
+    def test_elastic_oscillation_keeps_energy_and_frequency(self):
+        sim = Simulator(self.rod, self.qc, self.u0, Material(self.c, np.zeros((0, 3)), np.zeros(0)), tol=1e-11)
+        dt = 2e-4
+        y, energy = self._release(sim, np.zeros((0, 10, 3)), dt, 1500)
+        spec = np.abs(np.fft.rfft((y - y.mean()) * np.hanning(len(y)), n=1 << 16))
+        peak = np.fft.rfftfreq(1 << 16, dt)[np.argmax(spec[1:]) + 1]
+        self.assertLess(min(abs(peak - self.f)), 0.03 * self.f[0])
+        # no numerical damping: the energy drifts by less than 1 % of the oscillation energy
+        third = len(energy) // 3
+        self.assertLess(abs(energy[-third:].mean() - energy[:third].mean()), 1e-2 * (energy.max() - energy.min()))
+
+    def test_maxwell_branch_dissipates(self):
+        mat = Material(self.c, np.array([[3e-3, 3e-3, 2e-3]]), np.array([0.02]))
+        sim = Simulator(self.rod, self.qc, self.u0, mat, tol=1e-11)
+        eps = sim.relaxed_state(self.q_eq)
+        y, _ = self._release(sim, eps, 2e-4, 1500)
+        self.assertLess(np.abs(y[-300:]).max(), 0.5 * np.abs(y[:300]).max())
 
 
 class FactoryTests(unittest.TestCase):
