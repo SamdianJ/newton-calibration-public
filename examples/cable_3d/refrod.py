@@ -8,7 +8,9 @@ q_i = exp(phi_i) q_i_ref, with local +Z the material tangent (as for SolverVBD r
 segment i-1 (or the clamp) and segment i. Its strain is u_i = log(q_{i-1}^-1 q_i) in the parent frame
 and its energy (u - u0)^T C (u - u0) / (2 l_i), with C = diag(EI, EI, GJ), l_0 = h/2 and l_i = h.
 Gravity acts along -Y on segment centres. Static equilibrium is found by Newton's method on the exact
-energy Hessian with gravity continuation and a backtracking line search.
+energy Hessian with gravity continuation and a backtracking line search. Near convergence the energy
+decrease of a Newton step falls below the round-off of the energy itself; there a full step is
+accepted if it lowers the gradient norm instead.
 
 This module does not import Newton; it is an independent forward model and benchmark.
 """
@@ -22,6 +24,7 @@ import numpy as np
 jax.config.update("jax_enable_x64", True)
 
 _EPS = 1e-10
+_ROUND_OFF = 1e3 * np.finfo(np.float64).eps  # relative round-off of the summed energy
 
 
 def qmul(a, b):
@@ -154,6 +157,12 @@ def solve_static(rod, q_start, q_clamp, u0, EI, GJ, *, steps=8, tol=1e-9, max_it
                 except np.linalg.LinAlgError:
                     step = None
                 if step is not None and grad @ step < 0:
+                    if -(grad @ step) < _ROUND_OFF * max(abs(e0), 1e-300):
+                        # the energy cannot resolve this step's decrease; use the gradient norm instead
+                        trial = rod.frames(jnp.asarray(step), q)
+                        if np.linalg.norm(np.asarray(G(z, trial, *args[1:]))) < np.linalg.norm(grad):
+                            q, moved = trial, True
+                            break
                     a = 1.0
                     while a > 1e-6 and float(E(jnp.asarray(a * step), *args)) > e0 + 1e-4 * a * grad @ step:
                         a /= 2

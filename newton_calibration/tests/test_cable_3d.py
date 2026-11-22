@@ -341,6 +341,44 @@ class ReferenceDeterminism(unittest.TestCase):
         np.testing.assert_allclose(after.solve(settings, {**common, **_BISTABLE})[0], alone, atol=1e-9)
 
 
+# A qualification point of the clamp-tilt S2 run: Newton reaches |grad| ~ 2e-11 at gravity stage 4,
+# where the energy decrease of a step is below the energy's round-off and the line search stalled.
+_ROUND_OFF_CASE = {
+    "bending_rigidity": 0.0017782794100389236,
+    "twist_ratio": 0.2340347319320716,
+    "k1_100": 0.2133180631780789,
+    "k1_200": 1.277654466065532,
+    "k1_300": 3.7856847662917215,
+    "k1_400": 0.5136126419861267,
+    "k1_500": 3.6840692248332916,
+    "k2_100": -1.1795775270452347,
+    "k2_200": -2.048856402578454,
+    "k2_300": -5.724540008813307,
+    "k2_400": -1.564729449739648,
+    "k2_500": -6.099093873927631,
+    "clamp_yaw_deg": -2.5,
+    "clamp_pitch_deg": -2.5,
+    "roll_050_270_take1": -12.5,
+}
+
+
+@unittest.skipUnless(HAS_JAX, "jax not installed (examples.cable_3d needs the rod extra)")
+class ReferenceRoundOff(unittest.TestCase):
+    def test_converges_where_the_energy_test_is_below_round_off(self):
+        p = {
+            **_ROUND_OFF_CASE,
+            "linear_density": 0.04182 / 1.405,
+            "radius": 0.0027,
+            "gravity": 9.81,
+            "roll_reference_deg": -41.7,
+        }
+        settings = {"free_length_m": 0.5, "roll_deg": 270, "condition": "050_270", "roll_key": "050_270_take1"}
+        out = ReferenceCable(0.01, 1e-10).solve(settings, p)
+        self.assertNotIsInstance(out, SimulationError)
+        coarse = ReferenceCable(0.01, 1e-9).solve(settings, p)
+        self.assertLess(float(np.abs(out[0] - coarse[0]).max()), 1e-6)
+
+
 class FactoryTests(unittest.TestCase):
     def test_clamp_distance_rule_admits_every_take(self):
         # arcs whose difference to the free length is not representable in a few decimals
