@@ -67,7 +67,10 @@ NUMERIC = {
     "solver_tolerance": 1.0e-9,
     "quasi_static_step_s": 0.05,
 }
-DISCRETIZATION = {"segment_length_m": 0.010}
+# 5 mm, not the 10 mm of S2: a 0.50 m take lifted 418 mm is strongly bent while held, and at 10 mm
+# the held shape changed by up to 1.67 mm under segment/2 (gate 1.0 mm). Convergence is second order
+# (10 -> 5 mm 1.67 mm, 5 -> 2.5 mm 0.43 mm at that point).
+DISCRETIZATION = {"segment_length_m": 0.005}
 REFINEMENTS = (
     {"numeric_settings": {"dt": NUMERIC["dt"] / 2}},
     {"discretization": {"segment_length_m": DISCRETIZATION["segment_length_m"] / 2}},
@@ -374,7 +377,7 @@ def build_tuning(
     workspace,
     workers=16,
     max_generations=40,
-    max_seconds=16 * 3600.0,
+    max_seconds=48 * 3600.0,  # 5 mm segments; the 2.5 mm qualification solves take ~50 min each at 0.50 m
 ):
     base = json.loads(Path(baseline).read_text())
     limits = json.loads(Path(thresholds).read_text())
