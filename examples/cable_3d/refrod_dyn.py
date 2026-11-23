@@ -171,20 +171,35 @@ class Simulator:
         floor = self.tol * max(self.scale, self.rod.rho * self.g * self.rod.length**2 + ks * self.rod.length**2)
         for _ in range(self.max_iter * 4):
             grad = np.asarray(pgrad(z, q, args))
-            if np.linalg.norm(grad) < floor:
+            gnorm = np.linalg.norm(grad)
+            if gnorm < floor:
                 break
             hess = np.asarray(phess(z, q, args))
-            step = -np.linalg.solve(hess + 1e-12 * self.scale * np.eye(len(grad)), grad)
-            e0, t = float(pot(z, q, args)), 1.0
-            while t > 1e-8 and float(pot(jnp.asarray(t * step), q, args)) > e0 + 1e-4 * t * grad @ step:
-                if -(grad @ step) < 1e3 * np.finfo(float).eps * max(abs(e0), 1e-300):
-                    break
-                t *= 0.5
-            if t <= 1e-8:
-                raise RuntimeError(f"quasi-static step stalled: |grad| {np.linalg.norm(grad):.3e} > {floor:.3e}")
-            q = qmul(qexp(jnp.asarray(t * step).reshape(-1, 3)), q)
+            e0 = float(pot(z, q, args))
+            lam, moved = 0.0, False
+            for _ in range(30):
+                try:
+                    step = -np.linalg.solve(hess + lam * self.scale * np.eye(len(grad)), grad)
+                except np.linalg.LinAlgError:
+                    step = None
+                if step is not None and grad @ step < 0:
+                    if -(grad @ step) < 1e3 * np.finfo(float).eps * max(abs(e0), 1e-300):
+                        # the energy cannot resolve this decrease; accept if the gradient norm drops
+                        trial = qmul(qexp(jnp.asarray(step).reshape(-1, 3)), q)
+                        if np.linalg.norm(np.asarray(pgrad(z, trial, args))) < gnorm:
+                            q, moved = trial, True
+                            break
+                    t = 1.0
+                    while t > 1e-6 and float(pot(jnp.asarray(t * step), q, args)) > e0 + 1e-4 * t * grad @ step:
+                        t *= 0.5
+                    if t > 1e-6:
+                        q, moved = qmul(qexp(jnp.asarray(t * step).reshape(-1, 3)), q), True
+                        break
+                lam = max(1e-6, 10.0 * lam)
+            if not moved:
+                raise RuntimeError(f"quasi-static step stalled: |grad| {gnorm:.3e} > {floor:.3e}")
         else:
-            raise RuntimeError(f"quasi-static step did not converge: |grad| {np.linalg.norm(grad):.3e}")
+            raise RuntimeError(f"quasi-static step did not converge: |grad| {gnorm:.3e} > {floor:.3e}")
         e = self.strain(q)
         eps = a[:, None, None] * eps + (1.0 - a)[:, None, None] * e[None]
         return q, eps
