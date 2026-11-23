@@ -426,6 +426,27 @@ class ReferenceDynamics(unittest.TestCase):
         self.assertLess(np.abs(y[-300:]).max(), 0.5 * np.abs(y[:300]).max())
 
 
+@unittest.skipUnless(HAS_JAX, "jax not installed (examples.cable_3d needs the rod extra)")
+class ReleaseWorkerTests(unittest.TestCase):
+    def test_frozen_template_settings_reach_the_worker_pool(self):
+        # Template.freeze makes the settings read-only mappings, which cannot be pickled; the S3
+        # environment must hand plain copies to its worker processes
+        from examples.cable_3d import s3  # noqa: PLC0415
+
+        settings = {"x": {"seed": 0, "nested": {"a": [1, 2]}, "path_mm": [[0.0, 0.0, 0.0]]}}
+        template = Template(
+            numeric_settings=dict(s3.NUMERIC),
+            discretization=dict(s3.DISCRETIZATION),
+            fixed_parameters={},
+            experiment_settings=settings,
+        ).freeze()
+        env = s3.ReleaseEnvironment(None, template, {"fast_tau_s": 0.2}, template.experiment_settings["x"])
+        import pickle  # noqa: PLC0415
+
+        payload = pickle.dumps((env.settings, env.applied_parameters))
+        self.assertEqual(pickle.loads(payload)[0], {"seed": 0, "nested": {"a": [1, 2]}, "path_mm": [[0.0, 0.0, 0.0]]})
+
+
 class FactoryTests(unittest.TestCase):
     def test_clamp_distance_rule_admits_every_take(self):
         # arcs whose difference to the free length is not representable in a few decimals

@@ -24,6 +24,7 @@ import math
 import multiprocessing
 import os
 import threading
+from collections.abc import Mapping
 from concurrent.futures import ProcessPoolExecutor
 from itertools import pairwise
 from pathlib import Path
@@ -247,18 +248,27 @@ def _simulate(numeric, discretization, settings, params):
     return {"values": rel.reshape(len(g), -1), "positions": sampled / 1000.0}
 
 
+def _picklable(value):
+    """Plain dicts and lists from the frozen (read-only) Template data, for the worker processes."""
+    if isinstance(value, Mapping):
+        return {k: _picklable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_picklable(v) for v in value]
+    return value
+
+
 class ReleaseEnvironment(Environment):
     def __init__(self, asset, template, params, settings):
-        self.asset, self.template, self.settings = asset, template, settings
-        self.applied_parameters = dict(params)
+        self.asset, self.template, self.settings = asset, template, _picklable(settings)
+        self.applied_parameters = {k: float(v) for k, v in params.items()}
 
     def run(self, times, *, seed, deadline):
         if not np.allclose(times, grid(), atol=1e-9, rtol=0):
             raise ValueError("release experiments are observed on the fixed 60 Hz grid")
         future = self.asset.pool().submit(
             _simulate,
-            dict(self.template.numeric_settings),
-            dict(self.template.discretization),
+            _picklable(self.template.numeric_settings),
+            _picklable(self.template.discretization),
             self.settings,
             self.applied_parameters,
         )
