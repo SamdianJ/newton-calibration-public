@@ -266,6 +266,51 @@ reference (0.50 m roll 90), Newton against measurement worst 11.4 mm RMS on deve
 Unexplained: the 0.50 m sin(roll) term of about −9.6° (−7° in takes 2–3). It is not twist
 stiffness and not the memory between takes.
 
+## Stage S3: release dynamics
+
+Scope: the motion of the development takes after the hand releases them, with every S2 parameter
+frozen (run 20261122T033903Z-f33ddaf1). Forward model: the dynamic reference rod (`refrod_dyn.py`,
+`release.py`): segment inertia, generalized Maxwell bending and twisting, a discrete variational
+integrator with the potential at the midpoint (a trapezoidal potential is explicit and diverged:
+one segment bends and twists at kHz). The model was checked against linear modes (2.1646 / 2.2321 Hz
+against 2.1646 / 2.2322 Hz), energy (0.02 % drift in 2 s) and time-step convergence before use.
+
+Evidence (decision, 2026-11-23): the 19 development takes with a usable release, band slots relative
+to the first band, 0–2 s after release at 60 Hz, both measurement and model low-passed at 20 Hz
+(the purely elastic model rings at segment level, about 1.5 mm RMS above 20 Hz), unseen bands
+masked. Release times come from the whole band chain: the tip-track detection of the processing step
+had placed the release of 9 of the 0.50 m takes 4–10 s too early, inside the lift, because the hand
+hides the outer bands. Five takes are unusable (lift under 20 mm, release unseen, or no band visible
+through the hold in the outer half).
+
+Free parameters (decision, 2026-11-23): stiffness and relaxation time of a fast branch (5e-4–2e-2
+N m², 0.02–1 s) and a slow branch (1e-4–1e-2 N m², 1–30 s), log transform; twisting scaled by the
+S2 twist ratio. Baseline: the section 10.4 working spectrum of the processing report, fast 4.3e-3 N m²
+/ 0.2 s, slow 1.5e-3 N m² / 4 s.
+
+Gates (approved 2026-11-23): per-take point RMS ≤ 17 mm at 0.30 m and ≤ 34 mm at 0.50 m (twice the
+worst repeat spread of the release trajectories, 8.4 and 16.7 mm, rounded up); no maximum-error gate;
+numerical gate 1.0 mm per coordinate (about three times the largest refinement difference at the
+baseline: dt/2 0.35, segment/2 0.28, quasi-static step/2 0.36 mm, then at 10 mm segments).
+
+Prediction before fitting (19 takes, median 0–2 s point RMS): S2 statics alone 88 mm (0.30 m) and
+141 mm (0.50 m); plus the slow branch 71 / 115 mm; plus a fast branch at τ 0.1 s 10.7 / 38 mm, at
+0.3 s 21 / 32 mm, at 1 s 40 / 67 mm. The simulated second swing was 0.6–0.8 of the first, the measured
+0.06–0.25: the model damps far less than the cable.
+
+Runs:
+- 20261123T142004Z-f1cac9f2 (7b43898): run_failed in the baseline batch; frozen Template settings
+  could not be pickled to the worker processes. Fixed in 7e8b0ae with a regression test.
+- 20261123T142738Z-6fece0f8 (7e8b0ae, 10 mm segments): rejected_numerics. At the 75 % anchor, 0.50 m
+  roll 0 take 1 changed by 1.67 mm under segment/2; the difference is in the held shape of a cable
+  lifted 418 mm. Convergence there is second order (10 → 5 mm 1.67 mm, 5 → 2.5 mm 0.43 mm).
+- Decision (2026-11-24): 5 mm segments, gate unchanged (797e4d1). Run 20261123T181216Z-6e206e25:
+  numerical qualification passed (dt/2 0.50, segment/2 0.34, quasi-static step/2 0.60 mm), baseline
+  objective 187.8, identifiability 4 of 4 conclusive (singular values 171 to 21); search in progress.
+
+Simulation workers are spawned and pinned to one core each: forked workers inherited the parent's
+thread pools, and JAX starts a thread per core, which ran 16 workers at about 250 threads each.
+
 ## Open items
 
 - The lifecycle's sensitivity anchors put all parameters at 25 % / 75 % of their bounds; a probe whose
