@@ -157,7 +157,7 @@ workers multiply threads by the core count.
 | Numerical gate | 0.5 mm per coordinate | from the thresholds file (1.0 mm in the recorded runs) |
 | Observation | band positions relative to the first band, pre-lift shape | the same, 0–2 s after release at 60 Hz after a 20 Hz low-pass of both measurement and model; unseen bands masked |
 | Training gate | per take point RMS and maximum point error | per take point RMS, limit per free length |
-| Validation | external, `validate_holdout.py` | none yet |
+| Validation | external, `validate_holdout.py` | none yet (the 0.40 m release takes are sealed) |
 
 The Tuning receives no holdout data and therefore ends as `unvalidated` when every training-side
 check passes; `run.training_side_passed` distinguishes that from a failed numerical retest.
@@ -176,11 +176,19 @@ S2 (details and every run in [TUNING-SPEC.md](TUNING-SPEC.md)):
 | 0.40 m holdout, with the clamp tilt (seen before that change; consistency only) | passed; worst 12.6 mm RMS, 15.1 mm maximum |
 | Newton SolverVBD, 10 mm, at the fitted parameters | within 4.4 mm RMS of the reference rod |
 
-S3: the configuration, its numerical qualification (dt/2 0.50 mm, segment/2 0.34 mm, quasi-static
-step/2 0.60 mm against 1.0 mm) and identifiability (4 of 4, conclusive) are recorded in
-TUNING-SPEC.md; the search result is recorded there when the run completes. Before any fit, the
-static stiffness plus the creep-derived slow branch and a fast branch of about 4.3e-3 N m² reproduced
-the 0.30 m releases to 5–13 mm RMS, and the 0.50 m releases to 21–42 mm.
+S3 (details in TUNING-SPEC.md):
+
+| Quantity | Value |
+|---|---|
+| Fast branch | 7.16e-3 N m², τ 0.116 s |
+| Slow branch | 2.16e-3 N m², τ 5.6 s |
+| Training | 19 of 19 takes pass; 0.30 m 5.6–16.9 mm (limit 17), 0.50 m 10.3–26.4 mm (limit 34) point RMS, 0–2 s |
+| Numerics at the final point | dt/2 0.44, segment/2 0.06, quasi-static step/2 0.77 mm (gate 1.0 mm) |
+| Swing frequency, model / measured (median) | 4.07 / 3.75 Hz at 0.30 m, 1.76 / 1.65 Hz at 0.50 m |
+| Damping ratio, model / measured (median) | 0.069 / 0.173 at 0.30 m, 0.46 / 0.34 at 0.50 m |
+
+Before any fit, the static stiffness plus the creep-derived slow branch and a fast branch of about
+4.3e-3 N m² reproduced the 0.30 m releases to 5–13 mm RMS and the 0.50 m releases to 21–42 mm.
 
 ## 8. Limitations
 
@@ -194,9 +202,10 @@ the 0.30 m releases to 5–13 mm RMS, and the 0.50 m releases to 21–42 mm.
 - **Memory between takes.** Part of the deformation a lift leaves is still present at the next take,
   also after re-clamping; it is longer than the seconds-scale creep branch. The first take of each
   condition differs most.
-- **Damping.** In the pre-fit S3 predictions the simulated swing decayed much more slowly than the
-  measured one (second swing 0.6–0.8 of the first against 0.06–0.25 measured); two Maxwell branches
-  may not be enough.
+- **Damping.** The fitted S3 model matches the swing frequency but under-damps the 0.30 m swings
+  (damping ratio 0.07 against 0.17 measured); the training gate is on position error and passes
+  regardless. A linear two-branch Maxwell spectrum cannot match both lengths; frequency-independent
+  (friction-like) damping, a third branch or air drag are untested candidates.
 - **Newton.** SolverVBD statics depend on iterations and step size for this cable, and the pinned
   Newton has no multi-branch Maxwell rod; Newton results are diagnostics only.
 - **Clamp azimuth.** The fitted yaw is about twice what the near-clamp bands show; it may absorb more

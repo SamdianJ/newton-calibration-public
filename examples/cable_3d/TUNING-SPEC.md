@@ -306,7 +306,31 @@ Runs:
   lifted 418 mm. Convergence there is second order (10 → 5 mm 1.67 mm, 5 → 2.5 mm 0.43 mm).
 - Decision (2026-11-24): 5 mm segments, gate unchanged (797e4d1). Run 20261123T181216Z-6e206e25:
   numerical qualification passed (dt/2 0.50, segment/2 0.34, quasi-static step/2 0.60 mm), baseline
-  objective 187.8, identifiability 4 of 4 conclusive (singular values 171 to 21); search in progress.
+  objective 187.8, identifiability 4 of 4 conclusive (singular values 171 to 21).
+
+Outcome: run 20261123T181216Z-6e206e25 (commit 797e4d1; dynamic reference rod, float64, CPU, 5 mm
+segments) ended `unvalidated` after 29 h with every training-side check passed:
+- numerical qualification as above; retest at the final point dt/2 0.44, segment/2 0.06,
+  quasi-static step/2 0.77 mm (gate 1.0 mm);
+- Levenberg-Marquardt, 7 iterations, objective 187.8 → 69.1 (mean point RMS 23.8 → 14.4 mm), stopped
+  when no step improved;
+- training retest 19 of 19: 0.30 m 5.6–16.9 mm (limit 17; the tightest 0.30 m roll 270 take 1 at
+  16.87 mm), 0.50 m 10.3–26.4 mm (limit 34).
+
+Fitted spectrum: relaxed EI 3.10e-3 (S2), fast branch 7.16e-3 N m² with τ 0.116 s, slow branch
+2.16e-3 N m² with τ 5.6 s (both scaled to twisting by GJ/EI 0.64). The slow branch lies near the
+creep estimate (1.5e-3 N m², 4 s); the fast branch is stiffer than the frequency estimate (4.3e-3).
+
+Dynamics check (damped sinusoid with a linear trend fitted to the vertical motion of the farthest
+well-seen band, 0.1–2 s, model and measurement after the same low-pass): frequency agrees within
+about 8 % (median 4.07 vs 3.75 Hz at 0.30 m, 1.76 vs 1.65 Hz at 0.50 m), but the damping does not:
+median damping ratio 0.069 in the model against 0.173 measured at 0.30 m; 0.46 against 0.34 at 0.50 m
+(the 0.50 m roll 270 takes are overdamped in the model, 0.44–0.62 against 0.25–0.31; the other
+0.50 m takes agree). A linear Maxwell spectrum fitted to both lengths therefore under-damps the
+faster, smaller 0.30 m swings (about 4 Hz) and the training gate passes on position error, not on
+the decay. Candidates, untested: dissipation that does not fall with frequency (structural or
+friction-like damping between the cable's inner conductors and jacket), a third, faster branch,
+or air drag (estimated at a few percent of critical at 0.30 m).
 
 Simulation workers are spawned and pinned to one core each: forked workers inherited the parent's
 thread pools, and JAX starts a thread per core, which ran 16 workers at about 250 threads each.
