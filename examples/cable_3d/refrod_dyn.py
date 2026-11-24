@@ -28,6 +28,7 @@ from dataclasses import dataclass
 import jax
 import jax.numpy as jnp
 import numpy as np
+import scipy.linalg
 
 from .refrod import Rod, qconj, qexp, qlog, qmul, qrot
 
@@ -131,7 +132,9 @@ class Material:
 class Simulator:
     """Quasi-static and dynamic stepping of one rod; state is (q, q_prev, eps)."""
 
-    def __init__(self, rod, q_clamp, u0, material, *, g=None, tol=1e-9, max_iter=50):
+    CHORD_LIMIT = 30
+
+    def __init__(self, rod, q_clamp, u0, material, *, g=None, tol=1e-9, max_iter=100):
         self.dyn = DynRod(rod)
         self.rod, self.qc, self.u0 = rod, jnp.asarray(q_clamp), jnp.asarray(u0)
         self.mat = material
@@ -139,6 +142,8 @@ class Simulator:
         self.tol, self.max_iter = float(tol), int(max_iter)
         self.fns = _compiled(self.dyn)
         self.scale = float(np.max(material.c_inf + material.c_br.sum(0))) / rod.h
+        self._lu, self._lu_dt = None, None  # factored step Jacobian, reused while Newton converges fast
+        self.jacobian_evaluations = 0
 
     def _args(self, c_br, eps, ks=0.0, target=None, s_spring=0.0):
         target = jnp.zeros(3) if target is None else jnp.asarray(target)
@@ -211,15 +216,30 @@ class Simulator:
         q_pred = qmul(qmul(q, qconj(q_prev)), q)  # constant angular velocity predictor
         q_pred = q_pred / jnp.linalg.norm(q_pred, axis=1, keepdims=True)
         phi = jnp.zeros(3 * self.rod.n)
-        ref = None
+        ref, previous, fresh, chord = None, None, False, 0
+        if self._lu_dt != dt:
+            self._lu = None
         for _ in range(self.max_iter):
             r = np.asarray(res(phi, q_prev, q, q_pred, dt, args))
             nr = np.linalg.norm(r)
             ref = nr if ref is None else ref
             if nr < self.tol * self.scale * dt:
                 break
-            J = np.asarray(jac(phi, q_prev, q, q_pred, dt, args))
-            phi = phi - jnp.asarray(np.linalg.solve(J, r))
+            # Newton with a reused Jacobian (chord iterations). The step Jacobian is dominated by the
+            # mass term and changes little between steps; a chord iteration costs about 1 % of a
+            # Jacobian (0.50 m, 5 mm: ~1 ms vs ~93 ms). The Jacobian is re-evaluated at the current
+            # iterate when it is missing, when a chord iteration reduces the residual by less than 10 %,
+            # or after CHORD_LIMIT chord iterations in one step. The convergence test is unchanged, so
+            # the step solves the same equations to the same tolerance.
+            stalled = previous is not None and nr > 0.9 * previous
+            if self._lu is None or (not fresh and (stalled or chord >= self.CHORD_LIMIT)):
+                self._lu = scipy.linalg.lu_factor(np.asarray(jac(phi, q_prev, q, q_pred, dt, args)))
+                self._lu_dt, fresh, chord = dt, True, 0
+                self.jacobian_evaluations += 1
+            else:
+                fresh, chord = False, chord + 1
+            phi = phi - jnp.asarray(scipy.linalg.lu_solve(self._lu, r))
+            previous = nr
         else:
             raise RuntimeError(f"variational step did not converge: |R| {nr:.3e} (start {ref:.3e})")
         q_next = qmul(qexp(phi.reshape(-1, 3)), q_pred)
