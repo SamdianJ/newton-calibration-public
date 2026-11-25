@@ -202,10 +202,12 @@ Before any fit, the static stiffness plus the creep-derived slow branch and a fa
 - **Memory between takes.** Part of the deformation a lift leaves is still present at the next take,
   also after re-clamping; it is longer than the seconds-scale creep branch. The first take of each
   condition differs most.
-- **Damping.** The fitted S3 model matches the swing frequency but under-damps the 0.30 m swings
-  (damping ratio 0.07 against 0.17 measured); the training gate is on position error and passes
-  regardless. A linear two-branch Maxwell spectrum cannot match both lengths; frequency-independent
-  (friction-like) damping, a third branch or air drag are untested candidates.
+- **Damping.** The fitted S3 model under-damps the 0.30 m swings (damping ratio 0.07 against 0.17
+  measured; still 0.07 against 0.15 after correcting the release timing) and swings about 12 % too fast
+  there, while 0.50 m agrees; the training gate is on position error and passes regardless. A friction
+  (Jenkins) branch, air drag and a third Maxwell branch were tested and do not fix it.
+- **Release timing.** For the large-lift 0.30 m takes the model fits best when released 30–40 ms
+  later than the detected release; the hand does not let go instantly.
 - **Newton.** SolverVBD statics depend on iterations and step size for this cable, and the pinned
   Newton has no multi-branch Maxwell rod; Newton results are diagnostics only.
 - **Clamp azimuth.** The fitted yaw is about twice what the near-clamp bands show; it may absorb more

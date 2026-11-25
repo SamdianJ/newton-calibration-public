@@ -332,6 +332,40 @@ the decay. Candidates, untested: dissipation that does not fall with frequency (
 friction-like damping between the cable's inner conductors and jacket), a third, faster branch,
 or air drag (estimated at a few percent of critical at 0.30 m).
 
+Damping diagnostics (2026-11-25, development takes only, bounded least squares outside the lifecycle,
+same evidence and objective as S3 but 10 mm segments; scripts and outputs outside this repository).
+Each variant started at the S3 optimum (control objective 69.27 at 10 mm):
+
+| Variant | Objective | 0.30 m frequency, model / measured | 0.30 m damping ratio, model / measured |
+|---|---|---|---|
+| control (2 Maxwell branches) | 69.27 | 4.07 / 3.75 Hz | 0.069 / 0.173 |
+| + friction branch (Jenkins) | 68.78 | 4.06 / 3.75 Hz | 0.073 / 0.173 |
+| + air drag | 69.15 | 4.05 / 3.75 Hz | 0.068 / 0.173 |
+| + third Maxwell branch (τ 11 ms) | 56.90 | 1.26 / 3.75 Hz | 0.75 / 0.173 |
+
+Friction (fitted yield curvature 0.08 1/m) and drag (coefficient 0.003, about the physical value)
+leave the 0.30 m damping unchanged. The third branch lowers the objective by overdamping the 0.30 m
+swing, i.e. by suppressing it. A per-take time shift of the control model then fitted best 30–40 ms
+later for the large-lift 0.30 m takes (rolls 0 and 270; 13.5 → 9.0 mm median RMS) and about 0 for the
+small-lift 0.30 m takes and for 0.50 m: the detected release is early by the time the hand takes to
+let go, or the hand imparts motion the model does not have. With that offset profiled out per take
+(−50 … +100 ms), the refits give:
+
+| Variant | Objective | 0.30 m frequency | 0.30 m damping ratio | 0.50 m damping ratio |
+|---|---|---|---|---|
+| control | 55.81 | 4.03 / 3.60 Hz | 0.072 / 0.150 | 0.36 / 0.32 |
+| + friction branch | 59.04 (12 evaluations, not converged) | 3.87 / 3.60 Hz | 0.096 / 0.150 | 0.34 / 0.31 |
+| + third Maxwell branch | 49.31 (12 evaluations, not converged) | 1.46 / 3.62 Hz | 0.73 / 0.148 | 0.31 / 0.31 |
+
+The release timing explains about a fifth of the S3 objective, but not the dynamics: after the shift
+the 0.30 m swing is still too fast by about 12 % and damped at half the measured rate, while 0.50 m
+agrees. None of the tested mechanisms fixes both. With the S2 statics frozen, the 0.30 m swing
+(about 4 Hz, 170–225 mm lift) asks for a lower dynamic stiffness and more dissipation than the 0.50 m
+swing (about 1.7 Hz, 300–470 mm lift) allows. Candidates not tested: amplitude- or curvature-dependent
+stiffness and dissipation (the 0.30 m cable bends more sharply near the clamp), dissipation in the
+clamp itself (the clamp is rigid in the model), and the release itself (a hand that lets go over tens
+of milliseconds and imparts velocity).
+
 Simulation workers are spawned and pinned to one core each: forked workers inherited the parent's
 thread pools, and JAX starts a thread per core, which ran 16 workers at about 250 threads each.
 
