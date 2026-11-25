@@ -418,6 +418,29 @@ class ReferenceDynamics(unittest.TestCase):
         third = len(energy) // 3
         self.assertLess(abs(energy[-third:].mean() - energy[:third].mean()), 1e-2 * (energy.max() - energy.min()))
 
+    def test_friction_branch_dissipates_and_keeps_a_set(self):
+        # a pure friction branch (tau = inf) slips above its yield strain: it damps the swing and
+        # leaves the strain offset that the hold imposed
+        mat = Material(self.c, np.array([[3e-3, 3e-3, 2e-3]]), np.array([np.inf]), np.array([0.1]))
+        sim = Simulator(self.rod, self.qc, self.u0, mat, tol=1e-11)
+        eps0 = sim.relaxed_state(self.q_eq)
+        y, _ = self._release(sim, eps0, 2e-4, 1500)
+        self.assertLess(np.abs(y[-300:] - y[-300:].mean()).max(), 0.5 * np.abs(y[:300] - y[:300].mean()).max())
+        _, eps = sim.quasi_static(self.q_eq, eps0, 1.0, 50.0, sim.points(self.q_eq, 0.1)[0] + [0.0, 5e-3, 0.0], 0.1)
+        self.assertGreater(np.abs(eps - eps0).max(), 1e-6)
+
+    def test_drag_dissipates_and_zero_drag_is_unchanged(self):
+        none = Material(self.c, np.zeros((0, 3)), np.zeros(0))
+        y0, _ = self._release(Simulator(self.rod, self.qc, self.u0, none, tol=1e-11), np.zeros((0, 10, 3)), 2e-4, 400)
+        y_zero, _ = self._release(
+            Simulator(self.rod, self.qc, self.u0, none, tol=1e-11, drag=0.0), np.zeros((0, 10, 3)), 2e-4, 400
+        )
+        np.testing.assert_array_equal(y0, y_zero)
+        _, e_drag = self._release(
+            Simulator(self.rod, self.qc, self.u0, none, tol=1e-11, drag=50.0), np.zeros((0, 10, 3)), 2e-4, 1500
+        )
+        self.assertLess(e_drag[-100:].mean(), e_drag[:100].mean() - 0.05 * (e_drag.max() - e_drag.min()))
+
     def test_maxwell_branch_dissipates(self):
         mat = Material(self.c, np.array([[3e-3, 3e-3, 2e-3]]), np.array([0.02]))
         sim = Simulator(self.rod, self.qc, self.u0, mat, tol=1e-11)

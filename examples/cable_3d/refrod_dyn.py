@@ -96,6 +96,26 @@ class DynRod:
 
         return jax.grad(action)(jnp.zeros(3 * self.rod.n))
 
+    def residual_drag(self, phi, q_prev, q_cur, q_pred, dt, args, drag):
+        """Residual with quadratic air drag on the segment centres (discrete Lagrange-d'Alembert).
+
+        Force per segment -drag h |v_n| v_n, v_n the velocity normal to the segment (central
+        difference over the step pair), drag = rho_air C_d d / 2 per unit length.
+        """
+        q_next = qmul(qexp(phi.reshape(-1, 3)), q_pred)
+        n0, n2 = self.rod.nodes(q_prev), self.rod.nodes(q_next)
+        v = (0.5 * (n2[:-1] + n2[1:]) - 0.5 * (n0[:-1] + n0[1:])) / (2.0 * dt)
+        tangent = qrot(q_cur, jnp.array([0.0, 0.0, 1.0]))
+        vn = v - jnp.sum(v * tangent, -1, keepdims=True) * tangent
+        force = -drag * self.rod.h * jnp.sqrt(jnp.sum(vn * vn, -1, keepdims=True) + 1e-30) * vn
+
+        def work(psi):
+            nodes = self.rod.nodes(qmul(qexp(psi.reshape(-1, 3)), q_cur))
+            return jnp.sum(force * 0.5 * (nodes[:-1] + nodes[1:]))
+
+        z = jnp.zeros(3 * self.rod.n)
+        return self.residual(phi, q_prev, q_cur, q_pred, dt, args) + dt * jax.grad(work)(z)
+
 
 _JIT = {}
 
@@ -113,20 +133,51 @@ def _compiled(dyn):
     return _JIT[dyn]
 
 
+_JIT_DRAG = {}
+
+
+def _compiled_drag(dyn):
+    if dyn not in _JIT_DRAG:
+        _JIT_DRAG[dyn] = (jax.jit(dyn.residual_drag), jax.jit(jax.jacfwd(dyn.residual_drag)))
+    return _JIT_DRAG[dyn]
+
+
 @dataclass
 class Material:
-    """Relaxed stiffness (3,) and Maxwell branches: stiffness (B, 3) and relaxation times (B,)."""
+    """Relaxed stiffness (3,) and branches: stiffness (B, 3), relaxation times (B,), yield curvatures (B,).
+
+    A branch with finite tau relaxes viscously (Maxwell). A branch with a finite yield curvature has
+    a friction slider (Jenkins element): its strain offset follows the joint strain whenever the
+    branch strain exceeds the yield strain (yield curvature times the joint's dual length; bending
+    by the norm of its two components, twisting by its magnitude), and otherwise holds. tau = inf
+    gives a pure friction branch; yield = inf (default) a pure Maxwell branch.
+    """
 
     c_inf: np.ndarray
     c_br: np.ndarray
     tau: np.ndarray
+    yield_curvature: np.ndarray | None = None
 
     def __post_init__(self):
         self.c_inf = np.asarray(self.c_inf, float).reshape(3)
         self.c_br = np.asarray(self.c_br, float).reshape(-1, 3)
         self.tau = np.asarray(self.tau, float).reshape(-1)
-        if len(self.tau) != len(self.c_br) or (self.tau <= 0).any() or (self.c_inf <= 0).any() or (self.c_br < 0).any():
-            raise ValueError("invalid Maxwell material")
+        if self.yield_curvature is None:
+            self.yield_curvature = np.full(len(self.tau), np.inf)
+        self.yield_curvature = np.asarray(self.yield_curvature, float).reshape(-1)
+        if (
+            len(self.tau) != len(self.c_br)
+            or len(self.yield_curvature) != len(self.tau)
+            or (self.tau <= 0).any()
+            or (self.yield_curvature <= 0).any()
+            or (self.c_inf <= 0).any()
+            or (self.c_br < 0).any()
+        ):
+            raise ValueError("invalid Maxwell/friction material")
+
+    @property
+    def has_friction(self):
+        return bool(np.isfinite(self.yield_curvature).any())
 
 
 class Simulator:
@@ -134,8 +185,11 @@ class Simulator:
 
     CHORD_LIMIT = 30
 
-    def __init__(self, rod, q_clamp, u0, material, *, g=None, tol=1e-9, max_iter=100):
+    def __init__(self, rod, q_clamp, u0, material, *, g=None, tol=1e-9, max_iter=100, drag=0.0):
         self.dyn = DynRod(rod)
+        self.drag = float(drag)
+        if not self.drag >= 0.0:
+            raise ValueError("drag must be non-negative")
         self.rod, self.qc, self.u0 = rod, jnp.asarray(q_clamp), jnp.asarray(u0)
         self.mat = material
         self.g = rod.g if g is None else float(g)
@@ -168,7 +222,7 @@ class Simulator:
 
     def quasi_static(self, q, eps, h, ks, target, s_spring):
         """One backward-Euler quasi-static step of length h with the spring target; returns (q, eps)."""
-        a = self.mat.tau / (self.mat.tau + h)
+        a = np.where(np.isfinite(self.mat.tau), self.mat.tau / (self.mat.tau + h), 1.0)
         c_br = self.mat.c_br * a[:, None]
         args = self._args(c_br, eps, ks, target, s_spring)
         pot, pgrad, phess = self.fns[2], self.fns[3], self.fns[4]
@@ -207,12 +261,22 @@ class Simulator:
             raise RuntimeError(f"quasi-static step did not converge: |grad| {gnorm:.3e} > {floor:.3e}")
         e = self.strain(q)
         eps = a[:, None, None] * eps + (1.0 - a)[:, None, None] * e[None]
+        eps = self._yield(e, eps)
         return q, eps
 
     def dynamic(self, q_prev, q, eps, dt):
         """One variational step of length dt; returns (q_next, eps_next)."""
-        res, jac = self.fns[0], self.fns[1]
         args = self._args(self.mat.c_br, eps)
+        if self.drag > 0.0:
+            rd, jd = _compiled_drag(self.dyn)
+
+            def res(*a):
+                return rd(*a, self.drag)
+
+            def jac(*a):
+                return jd(*a, self.drag)
+        else:
+            res, jac = self.fns[0], self.fns[1]
         q_pred = qmul(qmul(q, qconj(q_prev)), q)  # constant angular velocity predictor
         q_pred = q_pred / jnp.linalg.norm(q_pred, axis=1, keepdims=True)
         phi = jnp.zeros(3 * self.rod.n)
@@ -247,7 +311,21 @@ class Simulator:
         decay = np.exp(-dt / self.mat.tau)
         e = self.strain(q_next)
         eps = decay[:, None, None] * eps + (1.0 - decay)[:, None, None] * e[None]
+        eps = self._yield(e, eps)
         return q_next, eps
+
+    def _yield(self, e, eps):
+        """Friction sliders: limit each branch strain e - eps to its yield strain (return mapping)."""
+        if not self.mat.has_friction:
+            return eps
+        limit = self.mat.yield_curvature[:, None] * np.asarray(self.rod.dual)[None, :]  # (B, n)
+        d = e[None] - eps
+        bend = np.linalg.norm(d[..., :2], axis=-1)
+        scale_b = np.where(bend > limit, limit / np.maximum(bend, 1e-300), 1.0)
+        twist = np.abs(d[..., 2])
+        scale_t = np.where(twist > limit, limit / np.maximum(twist, 1e-300), 1.0)
+        d = d * np.stack([scale_b, scale_b, scale_t], -1)
+        return e[None] - d
 
     def points(self, q, s):
         return np.asarray(self.fns[6](q, jnp.asarray(s)))

@@ -30,7 +30,7 @@ def slot_arcs(pre_mm, pre_slots):
 
 
 class ReleaseModel:
-    def __init__(self, settings, params, material, *, segment=0.01, tol=1e-9):
+    def __init__(self, settings, params, material, *, segment=0.01, tol=1e-9, drag=0.0):
         length = float(settings["free_length_m"])
         n = max(8, int(round(length / segment)))
         self.rod = Rod(n, length, float(params["linear_density"]), float(params["radius"]), float(params["gravity"]))
@@ -44,7 +44,7 @@ class ReleaseModel:
         self.q_eq = solve_static(
             self.rod, jnp.asarray(from_scipy(rots)), self.qc, jnp.asarray(self.u0), c[0], c[2], steps=12, tol=tol
         )
-        self.sim = Simulator(self.rod, self.qc, self.u0, material, tol=tol)
+        self.sim = Simulator(self.rod, self.qc, self.u0, material, tol=tol, drag=drag)
         self.d0 = float(params[f"d0_{settings['length_key']}"])
 
     def run(self, slots_arc, path_t, path_mm, origin_mm, release_t, times, *, spring_slot=None, dt=5e-4, qs_step=0.05):
