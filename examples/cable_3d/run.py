@@ -5,16 +5,16 @@
 
 Construction only, unless --run is given:
 
-    python -m examples.cable_3d.run --dataset DEV.json --baseline BASELINE.json \
-        --thresholds THRESHOLDS.json [--solver reference|newton] [--run]
+    python -m examples.cable_3d.run [--dataset DEV.json] [--baseline BASELINE.json] \
+        [--thresholds THRESHOLDS.json] [--solver reference|newton] [--run]
 
 The default forward model is the float64 reference rod (``refrod``, CPU): Newton SolverVBD did not
 reach a qualified static equilibrium for this case (see TUNING-SPEC.md). ``--solver newton`` builds
 the same Tuning on SolverVBD; ``newton_check.py`` compares the two at a fitted candidate.
 
 DEV is a processed dataset JSON with the development takes (0.30/0.50 m). BASELINE holds initial
-parameter values and their source. THRESHOLDS holds the approved limits;
-there are no defaults. Validation is external (``validate_holdout.py``): the Tuning receives no
+parameter values and their source. THRESHOLDS holds the approved limits. The files default to the
+bundled ``data/static_shapes.json`` and ``configs/s2-*.json``. Validation is external (``validate_holdout.py``): the Tuning receives no
 holdout data and finishes as ``unvalidated`` when its training-side checks pass.
 """
 
@@ -208,8 +208,10 @@ def build_tuning(
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    for name in ("dataset", "baseline", "thresholds"):
-        ap.add_argument(f"--{name}", required=True)
+    case = Path(__file__).resolve().parent
+    ap.add_argument("--dataset", default=str(case / "data" / "static_shapes.json"))
+    ap.add_argument("--baseline", default=str(case / "configs" / "s2-baseline.json"))
+    ap.add_argument("--thresholds", default=str(case / "configs" / "s2-thresholds.json"))
     ap.add_argument("--workspace", default="workspace/cable-3d")
     ap.add_argument("--solver", choices=("reference", "newton"), default="reference")
     ap.add_argument("--optimizer", choices=("lm", "cmaes"), default="lm")

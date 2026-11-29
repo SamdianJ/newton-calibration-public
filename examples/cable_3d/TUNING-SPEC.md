@@ -5,6 +5,13 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # 3D cable, stage S2: static shapes — specification and decision record
 
+Reading notes. This is a dated record: later sections supersede earlier ones. The scope below is the
+initial plan; the forward model was later replaced by a float64 reference rod (Newton became a
+deployment check), and stage S3 (release dynamics) was added. Commit hashes identify the code of
+each run in the case's development history before it was rebased for submission; the archived runs
+in `archive/` are identified by their template and evidence identities, which `verify.py` checks.
+The processing report cited in a few places is not bundled; the numbers used are quoted here.
+
 ## Scope
 
 Fit equivalent parameters of a clamped 3D Newton `SolverVBD` rod (10 mm segments, float32) to

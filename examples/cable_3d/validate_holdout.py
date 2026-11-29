@@ -55,7 +55,7 @@ def _shapes(template, specs, threads=16):
     ]
 
 
-def evaluate(template, params, takes, rolls_by_take):
+def evaluate(template, params, takes, rolls_by_take, threads=16):
     """Solve every take x every candidate roll. Returns point errors per (take id, roll)."""
     specs, index = [], []
     for exp, s in takes:
@@ -63,7 +63,7 @@ def evaluate(template, params, takes, rolls_by_take):
             specs.append((s, {**params, f"roll_{s['roll_key']}": float(r)}))
             index.append((exp, s, float(r)))
     out = {}
-    for (exp, s, r), result in zip(index, _shapes(template, specs), strict=True):
+    for (exp, s, r), result in zip(index, _shapes(template, specs, threads), strict=True):
         if isinstance(result, SimulationError):
             out[(exp.id, r)] = None
             continue

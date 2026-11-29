@@ -3,8 +3,12 @@
 
 """Stage S3: release dynamics of the 3D cable with generalized Maxwell bending and twisting.
 
-    python -m examples.cable_3d.s3 --dataset DEV.json --release RELEASE.npz --release-summary RELEASE.json \
-        --s2-run S2_RUN --baseline BASELINE.json --thresholds THRESHOLDS.json [--run]
+    python -m examples.cable_3d.s3 [--dataset DEV.json] [--release RELEASE.npz] \
+        [--release-summary RELEASE.json] [--s2-run S2_RUN] [--baseline BASELINE.json] \
+        [--thresholds THRESHOLDS.json] [--run]
+
+The files default to the bundled ``data/``, ``configs/s3-*.json`` and the archived S2 run
+(``archive/s2``).
 
 Evidence: the EXP-01 development takes with a usable release (RELEASE.json, written by the processing
 step that detects lift and release from the band chain). Each take is the band slots relative to the
@@ -433,8 +437,15 @@ def build_tuning(
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    for name in ("dataset", "release", "release-summary", "s2-run", "baseline", "thresholds"):
-        ap.add_argument(f"--{name}", required=True)
+    case = Path(__file__).resolve().parent
+    ap.add_argument("--dataset", default=str(case / "data" / "static_shapes.json"))
+    ap.add_argument("--release", default=str(case / "data" / "release.npz"))
+    ap.add_argument("--release-summary", default=str(case / "data" / "release.json"))
+    ap.add_argument(
+        "--s2-run", default=str(case / "archive" / "s2"), help="directory with resolved.json and candidate_asset.json"
+    )
+    ap.add_argument("--baseline", default=str(case / "configs" / "s3-baseline.json"))
+    ap.add_argument("--thresholds", default=str(case / "configs" / "s3-thresholds.json"))
     ap.add_argument("--workspace", default="workspace/cable-3d-s3")
     ap.add_argument("--workers", type=int, default=16)
     ap.add_argument("--run", action="store_true")

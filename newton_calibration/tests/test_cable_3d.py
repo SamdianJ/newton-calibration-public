@@ -5,9 +5,11 @@
 
 import importlib.util
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -690,6 +692,54 @@ class ValidatorTests(unittest.TestCase):
             ShapeValidator({"take_point_rms_m": 0.01})
         v = ShapeValidator({"take_point_rms_m": 0.017, "take_max_point_error_m": 0.032})
         self.assertAlmostEqual(v.max_error, 32.0)
+
+
+@unittest.skipUnless(HAS_JAX, "jax not installed (examples.cable_3d needs the rod extra)")
+class ArchivedResults(unittest.TestCase):
+    """The bundled evidence reproduces the archived S2/S3 runs without simulation."""
+
+    def setUp(self):
+        from examples.cable_3d import verify  # noqa: PLC0415
+
+        self.verify = verify
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        for name in ("data", "configs", "archive"):
+            shutil.copytree(verify.CASE / name, self.tmp / name)
+
+    def _verify_copy(self):
+        with (
+            mock.patch.object(self.verify, "DATA", self.tmp / "data"),
+            mock.patch.object(self.verify, "CONFIGS", self.tmp / "configs"),
+            mock.patch.object(self.verify, "ARCHIVE", self.tmp / "archive"),
+        ):
+            return self.verify.verify()
+
+    def test_archive_verifies(self):
+        result = self.verify.verify()
+        self.assertIs(result["simulation_executed"], False)
+        self.assertEqual((result["s2"]["experiments"], result["s3"]["experiments"]), (24, 19))
+        self.assertEqual((result["s2"]["acceptance"], result["s3"]["acceptance"]), ("unvalidated", "unvalidated"))
+        self.assertEqual(result["s2"]["validation_0_40_m"]["takes"], 12)
+
+    def test_changed_observation_is_detected(self):
+        path = self.tmp / "data" / "static_shapes.json"
+        data = json.loads(path.read_text())
+        record = next(r for r in data["records"] if r["split"] == "development")
+        record["pre"]["shape_mm"][-1][1] += 1.0  # one band of one take, 1 mm
+        path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(AssertionError, "differs from run"):
+            self._verify_copy()
+
+    def test_changed_prediction_is_detected(self):
+        path = self.tmp / "archive" / "predictions.npz"
+        with np.load(path) as saved:
+            predictions = {k: saved[k].copy() for k in saved.files}
+        key = next(k for k in predictions if k.startswith("s3|"))
+        predictions[key][-1, -1] += 1.0e-6  # one coordinate of one sample, 1 um
+        np.savez_compressed(path, **predictions)
+        with self.assertRaises(AssertionError):
+            self._verify_copy()
 
 
 if __name__ == "__main__":
