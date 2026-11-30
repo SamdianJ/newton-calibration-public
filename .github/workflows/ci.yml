@@ -79,6 +79,7 @@ jobs:
         run: |
           uv run --no-sync newton-calibration demo --case sliding --optimizer grid --workspace "$RUNNER_TEMP/sliding"
           uv run --no-sync newton-calibration demo --case oscillator --optimizer cma_es --workspace "$RUNNER_TEMP/oscillator"
+          uv run --no-sync newton-calibration demo --case oscillator --optimizer lm --workspace "$RUNNER_TEMP/oscillator-lm"
 
   # The wheel in an environment that holds only the declared core dependencies,
   # used from outside the checkout.
