@@ -39,7 +39,6 @@ from newton_calibration import (
 from .evidence import SCALE_M, experiments, load_records
 from .geometry import CLAMP_TILT_KEYS, KNOTS, knot_names
 from .lm import LevenbergMarquardt
-from .refrod_asset import ReferenceCableAsset
 from .validation import ShapeValidator
 
 DEV_LENGTHS = (0.30, 0.50)
@@ -158,6 +157,8 @@ def build_tuning(
         train, (), sources={"dataset": Path(dataset).name, "baseline_source": base.get("source", "unspecified")}
     )
     if solver == "reference":
+        from .refrod_asset import ReferenceCableAsset  # noqa: PLC0415  (JAX only for this solver)
+
         numeric, refinements = dict(REFERENCE_NUMERIC), REFERENCE_REFINEMENTS
         asset_type, rollout = ReferenceCableAsset, Rollout(capacity=threads, parameter_rtol=1e-12, parameter_atol=1e-15)
     elif solver == "newton":
