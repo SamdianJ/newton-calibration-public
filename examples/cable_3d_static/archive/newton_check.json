@@ -1,0 +1,2539 @@
+{
+ "candidate_sha256": "2434e30037526849cb2fe2042598b71a79e175f4358d84ab2e0845e76ef9ddc3",
+ "versions": {
+  "newton": "1.6.0.dev0",
+  "warp": "1.17.0"
+ },
+ "discretization": {
+  "subdivisions": 3,
+  "calibration_subdivisions": 2
+ },
+ "reference": {
+  "equilibrium_tolerance": 1e-10
+ },
+ "newton_settings": {
+  "stretch_stiffness": 100000.0,
+  "inertia_radius_m": 0.0027
+ },
+ "variants": {
+  "base": {
+   "numerics": {
+    "device": "cuda:0",
+    "dtype": "float32",
+    "dt": 0.00025,
+    "iterations": 80,
+    "block_steps": 1000,
+    "graph_steps": 50,
+    "settle_time_s": 9.0,
+    "drift_tolerance_m": 0.0005,
+    "velocity_reset": true,
+    "relaxation_damping": 0.0002,
+    "avbd_gamma": 0.999,
+    "attachment_linear_ke": 10000000.0,
+    "attachment_angular_ke": 100000.0
+   },
+   "wall_s": 119.85082821700053,
+   "summary": {
+    "training 0.10 m": {
+     "takes": 12,
+     "settled": 12,
+     "newton_vs_reference": {
+      "point_rms_m": [
+       5.057200240292507e-06,
+       1.3419823222869765e-05
+      ],
+      "worst_max_point_error_m": 2.1579078261533397e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": [
+       0.0016971482925531218,
+       0.002594740785661803
+      ],
+      "worst_max_point_error_m": 0.003883285032106836
+     }
+    },
+    "training 0.15 m": {
+     "takes": 12,
+     "settled": 12,
+     "newton_vs_reference": {
+      "point_rms_m": [
+       2.214539029524193e-05,
+       3.571554813297922e-05
+      ],
+      "worst_max_point_error_m": 6.195097209080212e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": [
+       0.0012972823848504153,
+       0.00399878342250272
+      ],
+      "worst_max_point_error_m": 0.006714811073973971
+     }
+    },
+    "training 0.30 m": {
+     "takes": 12,
+     "settled": 12,
+     "newton_vs_reference": {
+      "point_rms_m": [
+       0.00037752031313329897,
+       0.0016263249659595927
+      ],
+      "worst_max_point_error_m": 0.002901719457575024
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": [
+       0.0017653563877480295,
+       0.003127376977524473
+      ],
+      "worst_max_point_error_m": 0.006370820481656603
+     }
+    },
+    "training 0.50 m": {
+     "takes": 12,
+     "settled": 12,
+     "newton_vs_reference": {
+      "point_rms_m": [
+       0.0022631673639685913,
+       0.0054209171815490205
+      ],
+      "worst_max_point_error_m": 0.009281002633738522
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": [
+       0.00274231918804831,
+       0.005607736243674542
+      ],
+      "worst_max_point_error_m": 0.011463922421259006
+     }
+    },
+    "validation 0.40 m": {
+     "takes": 12,
+     "settled": 12,
+     "newton_vs_reference": {
+      "point_rms_m": [
+       0.0011354731896674475,
+       0.0034863336531829577
+      ],
+      "worst_max_point_error_m": 0.006338243194860353
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": [
+       0.00225309682719345,
+       0.004709550675796145
+      ],
+      "worst_max_point_error_m": 0.008910064849631201
+     }
+    }
+   }
+  },
+  "dt/2": {
+   "numerics": {
+    "device": "cuda:0",
+    "dtype": "float32",
+    "dt": 0.000125,
+    "iterations": 80,
+    "block_steps": 2000,
+    "graph_steps": 50,
+    "settle_time_s": 9.0,
+    "drift_tolerance_m": 0.0005,
+    "velocity_reset": true,
+    "relaxation_damping": 0.0002,
+    "avbd_gamma": 0.999,
+    "attachment_linear_ke": 10000000.0,
+    "attachment_angular_ke": 100000.0
+   },
+   "wall_s": 228.9184287590033,
+   "summary": {
+    "training 0.10 m": {
+     "takes": 12,
+     "settled": 12,
+     "newton_vs_reference": {
+      "point_rms_m": [
+       9.250896142312746e-07,
+       3.579152613231919e-06
+      ],
+      "worst_max_point_error_m": 6.727006177879659e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": [
+       0.0016973639398824391,
+       0.002594775347465728
+      ],
+      "worst_max_point_error_m": 0.0038779075161140706
+     }
+    },
+    "training 0.15 m": {
+     "takes": 12,
+     "settled": 12,
+     "newton_vs_reference": {
+      "point_rms_m": [
+       5.072165867726224e-06,
+       7.587297476237792e-06
+      ],
+      "worst_max_point_error_m": 1.559565603041602e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": [
+       0.001296422102281201,
+       0.004000161941681544
+      ],
+      "worst_max_point_error_m": 0.0067116578969710515
+     }
+    },
+    "training 0.30 m": {
+     "takes": 12,
+     "settled": 12,
+     "newton_vs_reference": {
+      "point_rms_m": [
+       0.0004698959824307639,
+       0.0013203611068290852
+      ],
+      "worst_max_point_error_m": 0.0023495111344305777
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": [
+       0.001799937700545947,
+       0.0031357136092555566
+      ],
+      "worst_max_point_error_m": 0.005905406677122172
+     }
+    },
+    "training 0.50 m": {
+     "takes": 12,
+     "settled": 12,
+     "newton_vs_reference": {
+      "point_rms_m": [
+       0.0013235243608876834,
+       0.00441396947882406
+      ],
+      "worst_max_point_error_m": 0.007958128147966856
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": [
+       0.0020601422752151003,
+       0.005093112688020803
+      ],
+      "worst_max_point_error_m": 0.010876401369866482
+     }
+    },
+    "validation 0.40 m": {
+     "takes": 12,
+     "settled": 12,
+     "newton_vs_reference": {
+      "point_rms_m": [
+       0.0010808896463917247,
+       0.004387115409749642
+      ],
+      "worst_max_point_error_m": 0.008093774453750695
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": [
+       0.002293277227716657,
+       0.0052990855294269236
+      ],
+      "worst_max_point_error_m": 0.008738494727367438
+     }
+    }
+   }
+  }
+ },
+ "takes": {
+  "EXP-01/0.30m_roll0/take1": {
+   "split": "training",
+   "free_length_m": 0.3,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.002829165908481024,
+    "max_point_error_m": 0.005254471102580849
+   },
+   "variants": {
+    "base": {
+     "drift_m": 4.171718972212357e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.00037752031313329897,
+      "max_point_error_m": 0.0006744975058348985
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002791719001087355,
+      "max_point_error_m": 0.005519327900846192
+     }
+    },
+    "dt/2": {
+     "drift_m": 3.373719671556641e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0005092597044084447,
+      "max_point_error_m": 0.0009172424665687464
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0027905115918005798,
+      "max_point_error_m": 0.00560056999691218
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 3.953467798923323e-09,
+    "max_point_error_m": 8.135608843240986e-09
+   }
+  },
+  "EXP-01/0.30m_roll0/take2": {
+   "split": "training",
+   "free_length_m": 0.3,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0022215955379259614,
+    "max_point_error_m": 0.004615744409429596
+   },
+   "variants": {
+    "base": {
+     "drift_m": 7.445510893988594e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0009195894677711686,
+      "max_point_error_m": 0.0016341493438496156
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0023455302451323963,
+      "max_point_error_m": 0.005129136082783297
+     }
+    },
+    "dt/2": {
+     "drift_m": 9.309701312548713e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0007129304760381274,
+      "max_point_error_m": 0.0012689893299378436
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002282581772248661,
+      "max_point_error_m": 0.005018671029788569
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 6.2055011512658685e-09,
+    "max_point_error_m": 1.240514550748629e-08
+   }
+  },
+  "EXP-01/0.30m_roll0/take3": {
+   "split": "training",
+   "free_length_m": 0.3,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.002449227952765848,
+    "max_point_error_m": 0.00496722920878075
+   },
+   "variants": {
+    "base": {
+     "drift_m": 2.5208688950242863e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.00045658865681839835,
+      "max_point_error_m": 0.0008132581888918948
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002437617992186478,
+      "max_point_error_m": 0.005280834382732718
+     }
+    },
+    "dt/2": {
+     "drift_m": 2.801485882347743e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0004698959824307639,
+      "max_point_error_m": 0.0008437751369981625
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0024352578849229393,
+      "max_point_error_m": 0.00527911642868992
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 5.332196780078323e-09,
+    "max_point_error_m": 1.1421640890359141e-08
+   }
+  },
+  "EXP-01/0.30m_roll90/take1": {
+   "split": "training",
+   "free_length_m": 0.3,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0030581803305755263,
+    "max_point_error_m": 0.005948537710295487
+   },
+   "variants": {
+    "base": {
+     "drift_m": 9.373656399053187e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0005000858064745166,
+      "max_point_error_m": 0.0008609309288280742
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.003127376977524473,
+      "max_point_error_m": 0.006370820481656603
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.00017547824232516662,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0006800265932942055,
+      "max_point_error_m": 0.0013346052474571836
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0031357136092555566,
+      "max_point_error_m": 0.005905406677122172
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 3.9812739364723154e-09,
+    "max_point_error_m": 9.104568731772458e-09
+   }
+  },
+  "EXP-01/0.30m_roll90/take2": {
+   "split": "training",
+   "free_length_m": 0.3,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0021715566026890634,
+    "max_point_error_m": 0.0034528025938256363
+   },
+   "variants": {
+    "base": {
+     "drift_m": 9.848861600936232e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0004788084557568118,
+      "max_point_error_m": 0.0008660373036308207
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002252120669289865,
+      "max_point_error_m": 0.003781679139735076
+     }
+    },
+    "dt/2": {
+     "drift_m": 4.11371092896573e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0006584892391262426,
+      "max_point_error_m": 0.0013078800471736027
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0022864551721563657,
+      "max_point_error_m": 0.004357103409071139
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 3.7162016546458435e-09,
+    "max_point_error_m": 7.088883378633243e-09
+   }
+  },
+  "EXP-01/0.30m_roll90/take3": {
+   "split": "training",
+   "free_length_m": 0.3,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.001979070432294367,
+    "max_point_error_m": 0.003285909757339223
+   },
+   "variants": {
+    "base": {
+     "drift_m": 1.0904887935425656e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.00048657829671331797,
+      "max_point_error_m": 0.0008732075031104884
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0020308587429944624,
+      "max_point_error_m": 0.003666502109021981
+     }
+    },
+    "dt/2": {
+     "drift_m": 4.257422455689053e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0006863928292823226,
+      "max_point_error_m": 0.0013588954551980793
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002041869052243364,
+      "max_point_error_m": 0.0032355539458970304
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 5.34117141915942e-09,
+    "max_point_error_m": 1.1273739164540523e-08
+   }
+  },
+  "EXP-01/0.30m_roll180/take1": {
+   "split": "training",
+   "free_length_m": 0.3,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0024306493541785663,
+    "max_point_error_m": 0.0035048839972888295
+   },
+   "variants": {
+    "base": {
+     "drift_m": 8.307128712470302e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.00047901508113721425,
+      "max_point_error_m": 0.0010317683025864851
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002505057247669768,
+      "max_point_error_m": 0.0034862862386169148
+     }
+    },
+    "dt/2": {
+     "drift_m": 8.190662751983435e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0005678830658435516,
+      "max_point_error_m": 0.0011814094737184146
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002521121242811348,
+      "max_point_error_m": 0.003521206778469735
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 3.847371655693044e-09,
+    "max_point_error_m": 7.570500257378207e-09
+   }
+  },
+  "EXP-01/0.30m_roll180/take2": {
+   "split": "training",
+   "free_length_m": 0.3,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0017527002320946476,
+    "max_point_error_m": 0.0025870108706223835
+   },
+   "variants": {
+    "base": {
+     "drift_m": 3.2275341228626964e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.00038603009701398884,
+      "max_point_error_m": 0.000838493555202443
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0017965824691379563,
+      "max_point_error_m": 0.002588921952229458
+     }
+    },
+    "dt/2": {
+     "drift_m": 5.231582177567251e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0006431031000259364,
+      "max_point_error_m": 0.0013221052087473485
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.001869076657708589,
+      "max_point_error_m": 0.0025879008516019736
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 4.20911438330561e-09,
+    "max_point_error_m": 9.291701088306208e-09
+   }
+  },
+  "EXP-01/0.30m_roll180/take3": {
+   "split": "training",
+   "free_length_m": 0.3,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0017077944638739493,
+    "max_point_error_m": 0.002628757231158457
+   },
+   "variants": {
+    "base": {
+     "drift_m": 4.066306499678207e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.00045487983720705563,
+      "max_point_error_m": 0.0009708794850188982
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0017653563877480295,
+      "max_point_error_m": 0.002630756827421859
+     }
+    },
+    "dt/2": {
+     "drift_m": 6.739187568810534e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0005875419390231913,
+      "max_point_error_m": 0.0012114654733621371
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.001799937700545947,
+      "max_point_error_m": 0.0026299049678815364
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 5.685169298365166e-09,
+    "max_point_error_m": 1.6051613747352366e-08
+   }
+  },
+  "EXP-01/0.30m_roll270/take1": {
+   "split": "training",
+   "free_length_m": 0.3,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0019647556174077004,
+    "max_point_error_m": 0.00273259191250576
+   },
+   "variants": {
+    "base": {
+     "drift_m": 7.770442577964554e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0016263249659595927,
+      "max_point_error_m": 0.002901719457575024
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0027336556744258925,
+      "max_point_error_m": 0.004499308233301048
+     }
+    },
+    "dt/2": {
+     "drift_m": 1.1460783632760707e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0013203611068290852,
+      "max_point_error_m": 0.0023495111344305777
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002519502367326081,
+      "max_point_error_m": 0.004040023661032898
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 3.610202299651642e-09,
+    "max_point_error_m": 6.839026106304009e-09
+   }
+  },
+  "EXP-01/0.30m_roll270/take2": {
+   "split": "training",
+   "free_length_m": 0.3,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.001889422845386006,
+    "max_point_error_m": 0.00309661527296647
+   },
+   "variants": {
+    "base": {
+     "drift_m": 7.379454782110995e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0014767672781965146,
+      "max_point_error_m": 0.0026307987285723077
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002545711954796452,
+      "max_point_error_m": 0.0043690309805588965
+     }
+    },
+    "dt/2": {
+     "drift_m": 8.945503295054724e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0011556329505471885,
+      "max_point_error_m": 0.0020422958464175233
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0023299637593215236,
+      "max_point_error_m": 0.0039024038338711154
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 6.545883221414947e-09,
+    "max_point_error_m": 1.4394908645265563e-08
+   }
+  },
+  "EXP-01/0.30m_roll270/take3": {
+   "split": "training",
+   "free_length_m": 0.3,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0018891936096011165,
+    "max_point_error_m": 0.003610737998508566
+   },
+   "variants": {
+    "base": {
+     "drift_m": 1.45140250903536e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0015382867933539004,
+      "max_point_error_m": 0.0027299090315924274
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0025581661946934807,
+      "max_point_error_m": 0.003960010988972779
+     }
+    },
+    "dt/2": {
+     "drift_m": 1.3284483694031568e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.00112060145267335,
+      "max_point_error_m": 0.001975592183363192
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002284484549656265,
+      "max_point_error_m": 0.003604124517845811
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 4.856379565034324e-09,
+    "max_point_error_m": 1.1910862382855394e-08
+   }
+  },
+  "EXP-01/0.40m_roll0/take2": {
+   "split": "validation",
+   "free_length_m": 0.4,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.002033664737037966,
+    "max_point_error_m": 0.004291288219601269
+   },
+   "variants": {
+    "base": {
+     "drift_m": 6.844519287155237e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0011354731896674475,
+      "max_point_error_m": 0.0019430662333878267
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.00225309682719345,
+      "max_point_error_m": 0.0045748952108350645
+     }
+    },
+    "dt/2": {
+     "drift_m": 3.502578546660251e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0012297956571408418,
+      "max_point_error_m": 0.00209312909548072
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002293277227716657,
+      "max_point_error_m": 0.004601772436568065
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 7.355760287466963e-09,
+    "max_point_error_m": 1.555503195511696e-08
+   }
+  },
+  "EXP-01/0.40m_roll0/take3": {
+   "split": "validation",
+   "free_length_m": 0.4,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0029179528530763553,
+    "max_point_error_m": 0.004862957303686063
+   },
+   "variants": {
+    "base": {
+     "drift_m": 7.944221365784043e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0012578032145255666,
+      "max_point_error_m": 0.002138566542440249
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0032979023828709074,
+      "max_point_error_m": 0.005814460961304568
+     }
+    },
+    "dt/2": {
+     "drift_m": 5.817942316652114e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0011176529925024826,
+      "max_point_error_m": 0.0019169345155685537
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0032430415823517947,
+      "max_point_error_m": 0.005770703333565614
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 5.510060123491531e-09,
+    "max_point_error_m": 1.1320870749986621e-08
+   }
+  },
+  "EXP-01/0.40m_roll0/take4": {
+   "split": "validation",
+   "free_length_m": 0.4,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.003210308056020224,
+    "max_point_error_m": 0.005161414423549318
+   },
+   "variants": {
+    "base": {
+     "drift_m": 8.059883804811818e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.001217542993492609,
+      "max_point_error_m": 0.0020759985123355953
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0035614036814377854,
+      "max_point_error_m": 0.006193933601164447
+     }
+    },
+    "dt/2": {
+     "drift_m": 9.305492884764677e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0011424488801939036,
+      "max_point_error_m": 0.0019442570662655592
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0035264785314626326,
+      "max_point_error_m": 0.006068159930047192
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 5.546035525190551e-09,
+    "max_point_error_m": 9.20719501396431e-09
+   }
+  },
+  "EXP-01/0.40m_roll90/take1": {
+   "split": "validation",
+   "free_length_m": 0.4,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0023522068384593934,
+    "max_point_error_m": 0.00439216416604913
+   },
+   "variants": {
+    "base": {
+     "drift_m": 0.00012261548441233616,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0022051571607095365,
+      "max_point_error_m": 0.003938003571048944
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.00312322568859653,
+      "max_point_error_m": 0.005595875838230068
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.0001046555741791022,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0020124657057029845,
+      "max_point_error_m": 0.003611204673452943
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0030171565643762866,
+      "max_point_error_m": 0.0053896408133079195
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 6.623021580551741e-09,
+    "max_point_error_m": 1.6894689983190516e-08
+   }
+  },
+  "EXP-01/0.40m_roll90/take2": {
+   "split": "validation",
+   "free_length_m": 0.4,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0023601222937107494,
+    "max_point_error_m": 0.004761509496444975
+   },
+   "variants": {
+    "base": {
+     "drift_m": 9.317809205611205e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0024271368939068794,
+      "max_point_error_m": 0.004130926281562118
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0031741904433787065,
+      "max_point_error_m": 0.004593221808233967
+     }
+    },
+    "dt/2": {
+     "drift_m": 6.618806306002423e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0020994467238749344,
+      "max_point_error_m": 0.0037893566663642904
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0029605104480911735,
+      "max_point_error_m": 0.004589983575241094
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 5.24514558301365e-09,
+    "max_point_error_m": 1.069549812961627e-08
+   }
+  },
+  "EXP-01/0.40m_roll90/take3": {
+   "split": "validation",
+   "free_length_m": 0.4,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0025088243731823767,
+    "max_point_error_m": 0.004781859837328865
+   },
+   "variants": {
+    "base": {
+     "drift_m": 0.00011687345766064894,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0021488314694789647,
+      "max_point_error_m": 0.003633265457086247
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0030461697757913834,
+      "max_point_error_m": 0.004796127466068952
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.00018698149738299863,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0023781241830632084,
+      "max_point_error_m": 0.0041781231320302285
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.003175525371845492,
+      "max_point_error_m": 0.004795266836537394
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 6.0051800796211725e-09,
+    "max_point_error_m": 1.413059230776562e-08
+   }
+  },
+  "EXP-01/0.40m_roll180/take1": {
+   "split": "validation",
+   "free_length_m": 0.4,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0020520527593577546,
+    "max_point_error_m": 0.0036682433787142508
+   },
+   "variants": {
+    "base": {
+     "drift_m": 7.159177563259567e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.003306998845336031,
+      "max_point_error_m": 0.006018410824898658
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0036805643244131065,
+      "max_point_error_m": 0.0057962203264885215
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.00024554350184674556,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0034998014314347723,
+      "max_point_error_m": 0.00645824607425978
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.003844805830455284,
+      "max_point_error_m": 0.00604741084057433
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 4.906616980392652e-09,
+    "max_point_error_m": 1.0369429440893528e-08
+   }
+  },
+  "EXP-01/0.40m_roll180/take2": {
+   "split": "validation",
+   "free_length_m": 0.4,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.003096883396837406,
+    "max_point_error_m": 0.004590083116312829
+   },
+   "variants": {
+    "base": {
+     "drift_m": 0.00017385719007090294,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.003260353809767891,
+      "max_point_error_m": 0.005939750061901419
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.004104940147367341,
+      "max_point_error_m": 0.006346145910245848
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.00039845524615850225,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.004075888069583295,
+      "max_point_error_m": 0.0075302062185020145
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.004672598242509829,
+      "max_point_error_m": 0.006752883206877907
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 6.467326951572685e-09,
+    "max_point_error_m": 1.820056525074408e-08
+   }
+  },
+  "EXP-01/0.40m_roll180/take3": {
+   "split": "validation",
+   "free_length_m": 0.4,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0037999782588025773,
+    "max_point_error_m": 0.0056785270801572914
+   },
+   "variants": {
+    "base": {
+     "drift_m": 0.0001573113311273966,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0034863336531829577,
+      "max_point_error_m": 0.006338243194860353
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.004709550675796145,
+      "max_point_error_m": 0.0074960429733118205
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.0003007176643116116,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.004387115409749642,
+      "max_point_error_m": 0.008093774453750695
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0052990855294269236,
+      "max_point_error_m": 0.007908010822984172
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 4.850626419007297e-09,
+    "max_point_error_m": 1.1391634497894977e-08
+   }
+  },
+  "EXP-01/0.40m_roll270/take1": {
+   "split": "validation",
+   "free_length_m": 0.4,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.00307491944493105,
+    "max_point_error_m": 0.005683460100320599
+   },
+   "variants": {
+    "base": {
+     "drift_m": 8.41923818672985e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0014250889418799364,
+      "max_point_error_m": 0.00239641825966862
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.003576872653599552,
+      "max_point_error_m": 0.007639089914135939
+     }
+    },
+    "dt/2": {
+     "drift_m": 3.463977996143175e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0011762740496511588,
+      "max_point_error_m": 0.00196968663661605
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.003460354461680762,
+      "max_point_error_m": 0.007353242900912295
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 5.9258472433678715e-09,
+    "max_point_error_m": 1.0974309214207933e-08
+   }
+  },
+  "EXP-01/0.40m_roll270/take2": {
+   "split": "validation",
+   "free_length_m": 0.4,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.003213343364437222,
+    "max_point_error_m": 0.005392370999843519
+   },
+   "variants": {
+    "base": {
+     "drift_m": 4.422141154741821e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0013291387525936067,
+      "max_point_error_m": 0.0022192771639510706
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.00360943399712082,
+      "max_point_error_m": 0.006929432349727212
+     }
+    },
+    "dt/2": {
+     "drift_m": 4.402838169717538e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0010808896463917247,
+      "max_point_error_m": 0.0018113322907517783
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.003519973862636685,
+      "max_point_error_m": 0.006724873132267186
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 6.200979795117807e-09,
+    "max_point_error_m": 1.512849483678299e-08
+   }
+  },
+  "EXP-01/0.40m_roll270/take3": {
+   "split": "validation",
+   "free_length_m": 0.4,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0035000962774475956,
+    "max_point_error_m": 0.007070786153105561
+   },
+   "variants": {
+    "base": {
+     "drift_m": 1.978202709465582e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0013986759819190802,
+      "max_point_error_m": 0.002337711110072573
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.003962044964535497,
+      "max_point_error_m": 0.008910064849631201
+     }
+    },
+    "dt/2": {
+     "drift_m": 2.7552902261057666e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.001206556477555489,
+      "max_point_error_m": 0.002023550976223153
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0038868811884593016,
+      "max_point_error_m": 0.008738494727367438
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 5.258519780966728e-09,
+    "max_point_error_m": 1.1833652270459291e-08
+   }
+  },
+  "EXP-01/0.50m_roll0/take1": {
+   "split": "training",
+   "free_length_m": 0.5,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0021698763025498457,
+    "max_point_error_m": 0.003751986096190205
+   },
+   "variants": {
+    "base": {
+     "drift_m": 5.5934166262122664e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0032326087331260712,
+      "max_point_error_m": 0.005191897965207981
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.003837780854950823,
+      "max_point_error_m": 0.006693308333714121
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.0004618308247602565,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0013810045134616349,
+      "max_point_error_m": 0.0020344491861456915
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002500330280476695,
+      "max_point_error_m": 0.004692534673956192
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 5.642801720506883e-09,
+    "max_point_error_m": 1.3543715118976275e-08
+   }
+  },
+  "EXP-01/0.50m_roll0/take2": {
+   "split": "training",
+   "free_length_m": 0.5,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0024604391235389144,
+    "max_point_error_m": 0.004147287266260078
+   },
+   "variants": {
+    "base": {
+     "drift_m": 4.591750912401327e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.002723909243859521,
+      "max_point_error_m": 0.004262465074129724
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0035775836938786733,
+      "max_point_error_m": 0.00573438580147737
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.00012187873164173912,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0013235243608876834,
+      "max_point_error_m": 0.0019297226143505423
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0027257297971826507,
+      "max_point_error_m": 0.0050495303123833
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 7.113674178577115e-09,
+    "max_point_error_m": 1.5941675262281264e-08
+   }
+  },
+  "EXP-01/0.50m_roll0/take3": {
+   "split": "training",
+   "free_length_m": 0.5,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.002409757924477345,
+    "max_point_error_m": 0.003919489939170774
+   },
+   "variants": {
+    "base": {
+     "drift_m": 6.198043369615158e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0034471401685495463,
+      "max_point_error_m": 0.005516347389219628
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.003972181885409839,
+      "max_point_error_m": 0.007102723969838108
+     }
+    },
+    "dt/2": {
+     "drift_m": 5.1942165518709116e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0013277323742909627,
+      "max_point_error_m": 0.0019015426665174185
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002633682781625172,
+      "max_point_error_m": 0.00482142908921232
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 7.228457422918803e-09,
+    "max_point_error_m": 1.758081789182295e-08
+   }
+  },
+  "EXP-01/0.50m_roll90/take1": {
+   "split": "training",
+   "free_length_m": 0.5,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0035186309965084418,
+    "max_point_error_m": 0.0062992048165232935
+   },
+   "variants": {
+    "base": {
+     "drift_m": 3.620600114123684e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0038058152446988278,
+      "max_point_error_m": 0.0060089645509031194
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.005348862301611388,
+      "max_point_error_m": 0.009839193219306801
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.0002486259019156001,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0034030278448050765,
+      "max_point_error_m": 0.00550148390147298
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.005093112688020803,
+      "max_point_error_m": 0.009593198613174012
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 6.531633866865953e-09,
+    "max_point_error_m": 1.3480777464145488e-08
+   }
+  },
+  "EXP-01/0.50m_roll90/take2": {
+   "split": "training",
+   "free_length_m": 0.5,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.003267073648662992,
+    "max_point_error_m": 0.008592799653388257
+   },
+   "variants": {
+    "base": {
+     "drift_m": 8.223462358675215e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0022631673639685913,
+      "max_point_error_m": 0.0034176092413774123
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0040363541008117685,
+      "max_point_error_m": 0.011463922421259006
+     }
+    },
+    "dt/2": {
+     "drift_m": 6.27386479282177e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.002149127696534243,
+      "max_point_error_m": 0.003726038285807141
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.003916586918306791,
+      "max_point_error_m": 0.010876401369866482
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 5.985488046446365e-09,
+    "max_point_error_m": 1.1140665308665403e-08
+   }
+  },
+  "EXP-01/0.50m_roll90/take3": {
+   "split": "training",
+   "free_length_m": 0.5,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0018354444684612755,
+    "max_point_error_m": 0.003554149807191317
+   },
+   "variants": {
+    "base": {
+     "drift_m": 5.1549081762122806e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0054209171815490205,
+      "max_point_error_m": 0.009281002633738522
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.005607736243674542,
+      "max_point_error_m": 0.009935522655882894
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.00016337261350019006,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.003149481219385164,
+      "max_point_error_m": 0.004900550189470205
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0035178303864989054,
+      "max_point_error_m": 0.00554796568528474
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 8.320986925843299e-09,
+    "max_point_error_m": 1.3537084144835589e-08
+   }
+  },
+  "EXP-01/0.50m_roll180/take1": {
+   "split": "training",
+   "free_length_m": 0.5,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.002648927601941993,
+    "max_point_error_m": 0.00630760298000664
+   },
+   "variants": {
+    "base": {
+     "drift_m": 6.549236955982751e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.004355879764757097,
+      "max_point_error_m": 0.007249379387420403
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.005034762820226748,
+      "max_point_error_m": 0.009215881486311054
+     }
+    },
+    "dt/2": {
+     "drift_m": 1.6406679763714127e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.004369918725823521,
+      "max_point_error_m": 0.007557022120570339
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.005086938025875921,
+      "max_point_error_m": 0.009439491555399051
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 5.383902839675647e-09,
+    "max_point_error_m": 1.2952822965132018e-08
+   }
+  },
+  "EXP-01/0.50m_roll180/take2": {
+   "split": "training",
+   "free_length_m": 0.5,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.001851253611216776,
+    "max_point_error_m": 0.0035248859026136997
+   },
+   "variants": {
+    "base": {
+     "drift_m": 5.341603371172843e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.00441355144739172,
+      "max_point_error_m": 0.00763208383742919
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.004513990495639156,
+      "max_point_error_m": 0.006618298109874814
+     }
+    },
+    "dt/2": {
+     "drift_m": 3.531878396945132e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.00441396947882406,
+      "max_point_error_m": 0.007958128147966856
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.004525520322344429,
+      "max_point_error_m": 0.006831209817820294
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 6.724829776569969e-09,
+    "max_point_error_m": 1.4026054119005151e-08
+   }
+  },
+  "EXP-01/0.50m_roll180/take3": {
+   "split": "training",
+   "free_length_m": 0.5,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0031315425163802395,
+    "max_point_error_m": 0.00476071894125827
+   },
+   "variants": {
+    "base": {
+     "drift_m": 6.238907976507946e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.004040896018276367,
+      "max_point_error_m": 0.007119597351067182
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.004502503651704253,
+      "max_point_error_m": 0.005965805366149049
+     }
+    },
+    "dt/2": {
+     "drift_m": 6.0757220830653935e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0039790287845728155,
+      "max_point_error_m": 0.007054982041581178
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.004446126159152512,
+      "max_point_error_m": 0.005895008890872507
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 8.825849197601577e-09,
+    "max_point_error_m": 2.4092317394029268e-08
+   }
+  },
+  "EXP-01/0.50m_roll270/take1": {
+   "split": "training",
+   "free_length_m": 0.5,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0014997287993396603,
+    "max_point_error_m": 0.0034075326275216575
+   },
+   "variants": {
+    "base": {
+     "drift_m": 4.351288095666428e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.002416342532568222,
+      "max_point_error_m": 0.0035629387206527856
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.00274231918804831,
+      "max_point_error_m": 0.004618262200289268
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.00019649582475939065,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0015365450596686902,
+      "max_point_error_m": 0.0022318399497456972
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0020601422752151003,
+      "max_point_error_m": 0.0036255441886393442
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 7.22449386954375e-09,
+    "max_point_error_m": 1.797264696151959e-08
+   }
+  },
+  "EXP-01/0.50m_roll270/take2": {
+   "split": "training",
+   "free_length_m": 0.5,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.003259284136737997,
+    "max_point_error_m": 0.0070624036769492225
+   },
+   "variants": {
+    "base": {
+     "drift_m": 2.650867170334026e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0027773174643946213,
+      "max_point_error_m": 0.004170938530827071
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.004377104955830017,
+      "max_point_error_m": 0.00989421589673117
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.0002989571974177374,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0016133573927185482,
+      "max_point_error_m": 0.0022077261565497815
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.003558763184415571,
+      "max_point_error_m": 0.008241457176280319
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 5.8300389859537676e-09,
+    "max_point_error_m": 1.0778005485540741e-08
+   }
+  },
+  "EXP-01/0.50m_roll270/take3": {
+   "split": "training",
+   "free_length_m": 0.5,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0028422760201724613,
+    "max_point_error_m": 0.006140096397845885
+   },
+   "variants": {
+    "base": {
+     "drift_m": 3.833816403540913e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0025406569844807704,
+      "max_point_error_m": 0.0037536458083857922
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0036937390980051883,
+      "max_point_error_m": 0.008718422012121623
+     }
+    },
+    "dt/2": {
+     "drift_m": 7.674396449430798e-05,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 0.0014542950722496945,
+      "max_point_error_m": 0.0020562619011140113
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0031498744243968497,
+      "max_point_error_m": 0.007512425971360411
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 7.051469320387829e-09,
+    "max_point_error_m": 1.795473982160204e-08
+   }
+  },
+  "EXP-03B/0.10m_roll0/take1": {
+   "split": "training",
+   "free_length_m": 0.1,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0016970084415985525,
+    "max_point_error_m": 0.002247496516074416
+   },
+   "variants": {
+    "base": {
+     "drift_m": 9.899277342920176e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 1.2901315548370533e-05,
+      "max_point_error_m": 2.0752656301282187e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0016971482925531218,
+      "max_point_error_m": 0.0022567755263105645
+     }
+    },
+    "dt/2": {
+     "drift_m": 1.0448819564023992e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 1.28210093357722e-06,
+      "max_point_error_m": 1.498835278129667e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0016973639398824391,
+      "max_point_error_m": 0.0022486074903962723
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 3.1734851506775532e-09,
+    "max_point_error_m": 5.987312481466945e-09
+   }
+  },
+  "EXP-03B/0.10m_roll0/take2": {
+   "split": "training",
+   "free_length_m": 0.1,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0017297402771356656,
+    "max_point_error_m": 0.0022928224510344367
+   },
+   "variants": {
+    "base": {
+     "drift_m": 6.697985260872841e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 1.3419823222869765e-05,
+      "max_point_error_m": 2.1579078261533397e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0017298421480469509,
+      "max_point_error_m": 0.002303065370561001
+     }
+    },
+    "dt/2": {
+     "drift_m": 1.0019591709098385e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 1.1608015938427939e-06,
+      "max_point_error_m": 1.565722285311545e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0017301130832718412,
+      "max_point_error_m": 0.0022936676486064386
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 2.34544393504994e-09,
+    "max_point_error_m": 3.323616715223139e-09
+   }
+  },
+  "EXP-03B/0.10m_roll0/take3": {
+   "split": "training",
+   "free_length_m": 0.1,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0017440456797505552,
+    "max_point_error_m": 0.002308837036281747
+   },
+   "variants": {
+    "base": {
+     "drift_m": 6.537372612691605e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 1.3187193135376396e-05,
+      "max_point_error_m": 2.119924981790809e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0017440871894729253,
+      "max_point_error_m": 0.002318674337557022
+     }
+    },
+    "dt/2": {
+     "drift_m": 4.912680169333328e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 1.1541921858512546e-06,
+      "max_point_error_m": 1.3749308089089e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0017444307590277323,
+      "max_point_error_m": 0.002309679477009797
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 2.119226823306978e-09,
+    "max_point_error_m": 3.895326898098335e-09
+   }
+  },
+  "EXP-03B/0.10m_roll90/take1": {
+   "split": "training",
+   "free_length_m": 0.1,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.002587486151722705,
+    "max_point_error_m": 0.003865329489964324
+   },
+   "variants": {
+    "base": {
+     "drift_m": 9.563933645040379e-08,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 5.247399169378714e-06,
+      "max_point_error_m": 8.219949704704785e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0025877544342292466,
+      "max_point_error_m": 0.003870913497451141
+     }
+    },
+    "dt/2": {
+     "drift_m": 3.9203014612354536e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 1.9991969818001952e-06,
+      "max_point_error_m": 3.47421262069805e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0025877887114090464,
+      "max_point_error_m": 0.0038655517602538695
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 1.4912314162729565e-09,
+    "max_point_error_m": 2.437537103510913e-09
+   }
+  },
+  "EXP-03B/0.10m_roll90/take2": {
+   "split": "training",
+   "free_length_m": 0.1,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0025855119402051264,
+    "max_point_error_m": 0.003862911280727722
+   },
+   "variants": {
+    "base": {
+     "drift_m": 3.074504405370382e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 5.179601672026994e-06,
+      "max_point_error_m": 8.091045403671644e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002585782850513611,
+      "max_point_error_m": 0.003868391654331685
+     }
+    },
+    "dt/2": {
+     "drift_m": 2.2002811925908583e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 2.634468413746284e-06,
+      "max_point_error_m": 4.614736266811058e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002585793955496336,
+      "max_point_error_m": 0.00386309392067031
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 2.7903947892905185e-09,
+    "max_point_error_m": 5.048743160461423e-09
+   }
+  },
+  "EXP-03B/0.10m_roll90/take3": {
+   "split": "training",
+   "free_length_m": 0.1,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.002594485642616271,
+    "max_point_error_m": 0.0038778925963679346
+   },
+   "variants": {
+    "base": {
+     "drift_m": 6.815939895127299e-08,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 5.057200240292507e-06,
+      "max_point_error_m": 7.908984554232104e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002594740785661803,
+      "max_point_error_m": 0.003883285032106836
+     }
+    },
+    "dt/2": {
+     "drift_m": 3.1282970514023845e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 2.671789670693273e-06,
+      "max_point_error_m": 4.704123367762726e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002594775347465728,
+      "max_point_error_m": 0.0038779075161140706
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 8.914483803437544e-10,
+    "max_point_error_m": 1.191389405286322e-09
+   }
+  },
+  "EXP-03B/0.10m_roll180/take1": {
+   "split": "training",
+   "free_length_m": 0.1,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.002530908537162764,
+    "max_point_error_m": 0.003851574216617681
+   },
+   "variants": {
+    "base": {
+     "drift_m": 2.26542154944942e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 1.294045158074111e-05,
+      "max_point_error_m": 2.028381850629175e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002531336949113433,
+      "max_point_error_m": 0.003846675248456097
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.0,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 2.7519168046442493e-06,
+      "max_point_error_m": 5.162476059931084e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0025305338789650142,
+      "max_point_error_m": 0.00385236295472478
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 1.0973982456995738e-09,
+    "max_point_error_m": 2.0657713617846147e-09
+   }
+  },
+  "EXP-03B/0.10m_roll180/take2": {
+   "split": "training",
+   "free_length_m": 0.1,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.002550495528629439,
+    "max_point_error_m": 0.0038651849518893107
+   },
+   "variants": {
+    "base": {
+     "drift_m": 6.536184468386441e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 1.2909745760540115e-05,
+      "max_point_error_m": 2.0300077046241452e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002550903746151981,
+      "max_point_error_m": 0.003860298262943529
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.0,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 2.5913668936232574e-06,
+      "max_point_error_m": 4.8820640000426025e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002550089385094979,
+      "max_point_error_m": 0.0038652968286999228
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 2.7955696923816525e-09,
+    "max_point_error_m": 5.1413036720918794e-09
+   }
+  },
+  "EXP-03B/0.10m_roll180/take3": {
+   "split": "training",
+   "free_length_m": 0.1,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.002559086254849726,
+    "max_point_error_m": 0.0038745493649506926
+   },
+   "variants": {
+    "base": {
+     "drift_m": 9.896244146379019e-08,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 1.302179782498422e-05,
+      "max_point_error_m": 2.0459206899743084e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0025594712298224395,
+      "max_point_error_m": 0.0038695937168032562
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.0,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 3.579152613231919e-06,
+      "max_point_error_m": 6.727006177879659e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0025585845946476363,
+      "max_point_error_m": 0.0038750339224165016
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 6.868403796522421e-10,
+    "max_point_error_m": 1.0004058686605236e-09
+   }
+  },
+  "EXP-03B/0.10m_roll270/take1": {
+   "split": "training",
+   "free_length_m": 0.1,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.002133018819019665,
+    "max_point_error_m": 0.002724060154009341
+   },
+   "variants": {
+    "base": {
+     "drift_m": 4.331588996514535e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 5.962464063277423e-06,
+      "max_point_error_m": 9.480589950487876e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0021330686730050914,
+      "max_point_error_m": 0.002729291112370567
+     }
+    },
+    "dt/2": {
+     "drift_m": 5.520858722615762e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 9.250896142312746e-07,
+      "max_point_error_m": 1.2058938490498805e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0021329809034200467,
+      "max_point_error_m": 0.0027246159337873037
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 7.072060794929538e-10,
+    "max_point_error_m": 1.2494036724553569e-09
+   }
+  },
+  "EXP-03B/0.10m_roll270/take2": {
+   "split": "training",
+   "free_length_m": 0.1,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.002184841786297789,
+    "max_point_error_m": 0.0028241467891509265
+   },
+   "variants": {
+    "base": {
+     "drift_m": 2.839260994230708e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 5.9001204039387235e-06,
+      "max_point_error_m": 9.37090075727049e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0021849024105591837,
+      "max_point_error_m": 0.0028296386889893107
+     }
+    },
+    "dt/2": {
+     "drift_m": 5.711239644684563e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 1.3428243937623353e-06,
+      "max_point_error_m": 2.0666349348064145e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0021847251802058236,
+      "max_point_error_m": 0.0028241544785192656
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 4.3588968444586325e-10,
+    "max_point_error_m": 7.534730247759238e-10
+   }
+  },
+  "EXP-03B/0.10m_roll270/take3": {
+   "split": "training",
+   "free_length_m": 0.1,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0021811513963872317,
+    "max_point_error_m": 0.002782933941125414
+   },
+   "variants": {
+    "base": {
+     "drift_m": 2.214597652414052e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 6.055975069513764e-06,
+      "max_point_error_m": 9.671342791026853e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0021811430802462155,
+      "max_point_error_m": 0.0027883590239687426
+     }
+    },
+    "dt/2": {
+     "drift_m": 1.67593838362734e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 1.9397235900648057e-06,
+      "max_point_error_m": 3.4662467815879088e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.002180951221152479,
+      "max_point_error_m": 0.002782342455345766
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 2.8258099978389243e-09,
+    "max_point_error_m": 5.323535985344486e-09
+   }
+  },
+  "EXP-03B/0.15m_roll0/take1": {
+   "split": "training",
+   "free_length_m": 0.15,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0018609870194705722,
+    "max_point_error_m": 0.0035443066743515305
+   },
+   "variants": {
+    "base": {
+     "drift_m": 9.515271158291871e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 3.39446924196372e-05,
+      "max_point_error_m": 5.721232775322982e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0018590909632287044,
+      "max_point_error_m": 0.0035425853004317654
+     }
+    },
+    "dt/2": {
+     "drift_m": 1.5776480881690702e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 5.5669601032596e-06,
+      "max_point_error_m": 9.033613990280562e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0018608302200397637,
+      "max_point_error_m": 0.0035436472264255376
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 1.3160672682321966e-09,
+    "max_point_error_m": 2.07664155530605e-09
+   }
+  },
+  "EXP-03B/0.15m_roll0/take2": {
+   "split": "training",
+   "free_length_m": 0.15,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.001865135336817102,
+    "max_point_error_m": 0.003560338700897757
+   },
+   "variants": {
+    "base": {
+     "drift_m": 8.685326284424422e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 3.310404410379122e-05,
+      "max_point_error_m": 5.5667050067193874e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0018632673332616735,
+      "max_point_error_m": 0.0035585869757606254
+     }
+    },
+    "dt/2": {
+     "drift_m": 2.951838436127119e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 5.072165867726224e-06,
+      "max_point_error_m": 9.053320571868768e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0018651045368797135,
+      "max_point_error_m": 0.0035597362118636794
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 1.7746070539903536e-09,
+    "max_point_error_m": 2.7250929774116747e-09
+   }
+  },
+  "EXP-03B/0.15m_roll0/take3": {
+   "split": "training",
+   "free_length_m": 0.15,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0018624464348982622,
+    "max_point_error_m": 0.0035572307849522588
+   },
+   "variants": {
+    "base": {
+     "drift_m": 1.98764580951194e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 3.241091839655055e-05,
+      "max_point_error_m": 5.4418738427795954e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0018606007049309513,
+      "max_point_error_m": 0.003555501306795293
+     }
+    },
+    "dt/2": {
+     "drift_m": 4.1568077372225454e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 5.2518000229011555e-06,
+      "max_point_error_m": 9.436738869019144e-06
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0018624060302407104,
+      "max_point_error_m": 0.003556587351975009
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 4.421897011968605e-09,
+    "max_point_error_m": 1.0289931855503524e-08
+   }
+  },
+  "EXP-03B/0.15m_roll90/take1": {
+   "split": "training",
+   "free_length_m": 0.15,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.003999333284410861,
+    "max_point_error_m": 0.006706023016584734
+   },
+   "variants": {
+    "base": {
+     "drift_m": 4.3750627709560064e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 2.5077223128876982e-05,
+      "max_point_error_m": 4.2627236658031744e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.00399878342250272,
+      "max_point_error_m": 0.006711432709562465
+     }
+    },
+    "dt/2": {
+     "drift_m": 9.356852658966297e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 5.826522865393684e-06,
+      "max_point_error_m": 1.2021712668475796e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.004000161941681544,
+      "max_point_error_m": 0.006708325539360851
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 2.0027243148335384e-09,
+    "max_point_error_m": 4.786256595218327e-09
+   }
+  },
+  "EXP-03B/0.15m_roll90/take2": {
+   "split": "training",
+   "free_length_m": 0.15,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0038968005410932424,
+    "max_point_error_m": 0.006709408719941932
+   },
+   "variants": {
+    "base": {
+     "drift_m": 6.743726121971605e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 2.459957644429173e-05,
+      "max_point_error_m": 4.186882292762439e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0038960654553645614,
+      "max_point_error_m": 0.006714811073973971
+     }
+    },
+    "dt/2": {
+     "drift_m": 6.468037813123217e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 7.2828450909958675e-06,
+      "max_point_error_m": 1.5029415667831358e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.003897560672272491,
+      "max_point_error_m": 0.0067116578969710515
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 5.609136663808483e-10,
+    "max_point_error_m": 8.87003487516874e-10
+   }
+  },
+  "EXP-03B/0.15m_roll90/take3": {
+   "split": "training",
+   "free_length_m": 0.15,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.003922728331113247,
+    "max_point_error_m": 0.006699445677536151
+   },
+   "variants": {
+    "base": {
+     "drift_m": 4.6709887518286974e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 2.445427752764619e-05,
+      "max_point_error_m": 4.152465922962115e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.003922096969016464,
+      "max_point_error_m": 0.006704816365148408
+     }
+    },
+    "dt/2": {
+     "drift_m": 7.503018496501923e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 7.587297476237792e-06,
+      "max_point_error_m": 1.559565603041602e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0039235775873181205,
+      "max_point_error_m": 0.00670164554446051
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 2.8443035154280703e-09,
+    "max_point_error_m": 5.904447595209092e-09
+   }
+  },
+  "EXP-03B/0.15m_roll180/take1": {
+   "split": "training",
+   "free_length_m": 0.15,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0017224571736882662,
+    "max_point_error_m": 0.0031070215910216194
+   },
+   "variants": {
+    "base": {
+     "drift_m": 5.619943624912693e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 2.5669970185808608e-05,
+      "max_point_error_m": 3.917234995787493e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.001724631965659272,
+      "max_point_error_m": 0.0031132088894922456
+     }
+    },
+    "dt/2": {
+     "drift_m": 9.313225746154785e-10,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 5.698618923276761e-06,
+      "max_point_error_m": 1.0155266562340677e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.001723777206033417,
+      "max_point_error_m": 0.00310961559249718
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 6.512483356682428e-10,
+    "max_point_error_m": 1.1187877617774306e-09
+   }
+  },
+  "EXP-03B/0.15m_roll180/take2": {
+   "split": "training",
+   "free_length_m": 0.15,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0017347871845718133,
+    "max_point_error_m": 0.003124150447816356
+   },
+   "variants": {
+    "base": {
+     "drift_m": 1.736212911634949e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 2.2284210240540105e-05,
+      "max_point_error_m": 3.2739188595581276e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0017367849518881292,
+      "max_point_error_m": 0.003130016182143995
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.0,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 6.145424895798103e-06,
+      "max_point_error_m": 1.0851324311851412e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0017361279348521337,
+      "max_point_error_m": 0.0031267576197680966
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 2.406760690531237e-09,
+    "max_point_error_m": 4.705784408699511e-09
+   }
+  },
+  "EXP-03B/0.15m_roll180/take3": {
+   "split": "training",
+   "free_length_m": 0.15,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0017406149122624656,
+    "max_point_error_m": 0.0031369190438479905
+   },
+   "variants": {
+    "base": {
+     "drift_m": 1.8224763685958933e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 2.214539029524193e-05,
+      "max_point_error_m": 3.238912239337431e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0017425649665726484,
+      "max_point_error_m": 0.003142799158853248
+     }
+    },
+    "dt/2": {
+     "drift_m": 0.0,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 6.347917641091492e-06,
+      "max_point_error_m": 1.1601614722370418e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0017419480469326256,
+      "max_point_error_m": 0.0031394365710200535
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 9.34669618593193e-10,
+    "max_point_error_m": 1.885585651548729e-09
+   }
+  },
+  "EXP-03B/0.15m_roll270/take1": {
+   "split": "training",
+   "free_length_m": 0.15,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0014060646374088528,
+    "max_point_error_m": 0.0020224670741509406
+   },
+   "variants": {
+    "base": {
+     "drift_m": 3.7984938683344183e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 2.569604926615202e-05,
+      "max_point_error_m": 4.394677378652256e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0014047758659411719,
+      "max_point_error_m": 0.002022595287007995
+     }
+    },
+    "dt/2": {
+     "drift_m": 1.3730286966273653e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 6.312494680770691e-06,
+      "max_point_error_m": 1.1226552715202297e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0014049923931592947,
+      "max_point_error_m": 0.0020225960584369764
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 2.4820370204271997e-09,
+    "max_point_error_m": 4.999767278817304e-09
+   }
+  },
+  "EXP-03B/0.15m_roll270/take2": {
+   "split": "training",
+   "free_length_m": 0.15,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.001297805615988572,
+    "max_point_error_m": 0.0020703377542749635
+   },
+   "variants": {
+    "base": {
+     "drift_m": 1.7587273130129089e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 3.571554813297922e-05,
+      "max_point_error_m": 6.195097209080212e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0012972823848504153,
+      "max_point_error_m": 0.0020703736921244315
+     }
+    },
+    "dt/2": {
+     "drift_m": 1.5127535911707568e-06,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 5.963038651842814e-06,
+      "max_point_error_m": 1.0350132456352396e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.001296422102281201,
+      "max_point_error_m": 0.0020703749678873656
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 1.3706508155606939e-09,
+    "max_point_error_m": 2.2306876992751424e-09
+   }
+  },
+  "EXP-03B/0.15m_roll270/take3": {
+   "split": "training",
+   "free_length_m": 0.15,
+   "reference_vs_measurement": {
+    "point_rms_m": 0.0013900817988499264,
+    "max_point_error_m": 0.0019982225943441663
+   },
+   "variants": {
+    "base": {
+     "drift_m": 2.060848022233941e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 2.580816341713831e-05,
+      "max_point_error_m": 4.384847461982309e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0013886955843072663,
+      "max_point_error_m": 0.0019982874951452513
+     }
+    },
+    "dt/2": {
+     "drift_m": 5.497991026684468e-07,
+     "settled": true,
+     "newton_vs_reference": {
+      "point_rms_m": 7.021157549089733e-06,
+      "max_point_error_m": 1.3996063406606815e-05
+     },
+     "newton_vs_measurement": {
+      "point_rms_m": 0.0013885702545469037,
+      "max_point_error_m": 0.001998282942207152
+     }
+    }
+   },
+   "gravity_free_newton_vs_reference": {
+    "point_rms_m": 1.7909480835190952e-09,
+    "max_point_error_m": 3.617701172179019e-09
+   }
+  }
+ },
+ "device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+ "readback": {
+  "worst": {
+   "bending_rigidity": 5.19355288775003e-08,
+   "twisting_rigidity": 5.38405104943962e-08,
+   "line_density": 5.860169549620764e-08,
+   "rest_kb": 2.6829363224123437e-07,
+   "clamp_frame": 6.194742766798753e-08
+  },
+  "limits": {
+   "bending_rigidity": 1e-05,
+   "twisting_rigidity": 1e-05,
+   "line_density": 1e-05,
+   "rest_kb": 2e-05,
+   "clamp_frame": 1e-05
+  }
+ }
+}

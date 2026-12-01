@@ -61,6 +61,10 @@ newton_calibration = ["tests/**"]
 [tool.ruff]
 extend = "ruff-newton.toml"
 
+[tool.typos.default]
+# Run and archive identities are 20 hexadecimal digits (newton_calibration identity()).
+extend-ignore-re = ["\\b[0-9a-f]{20}\\b"]
+
 [tool.coverage.run]
 source = ["newton_calibration"]
 disable_warnings = [

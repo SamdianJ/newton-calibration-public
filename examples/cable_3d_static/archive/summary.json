@@ -1,0 +1,639 @@
+{
+ "run_id": "4bb54f4cf77c0e3561d0",
+ "identity": {
+  "template": "f0ee6ffd1c522eb5df12",
+  "asset": "1f112838dbe658399b65",
+  "evidence": "8131afc0126b95c6ade2",
+  "evaluation": "6671cd8d541d35fb435d",
+  "code": "5987202db18a494ec33c",
+  "parameter_space": "8e14c98ba7d8e109b357"
+ },
+ "acceptance": "accepted",
+ "termination_reason": "candidate_space_exhausted",
+ "elapsed_s": 129.58502469700034,
+ "versions": {
+  "python": "3.12.16",
+  "numpy": "2.5.5"
+ },
+ "dataset": {
+  "file": "data/static_shapes.json",
+  "sha256": "2aff1ff137621572d61d9aad221791925a7dfdbc9b14abeaf3ce036d5515e5c5"
+ },
+ "parameters": {
+  "bending_rigidity": 0.0035574458013272778,
+  "twist_ratio": 0.4749212543552267,
+  "k1_000": -4.427500302847084,
+  "k1_060": -0.7617478506975188,
+  "k1_120": -1.3787569233936314,
+  "k1_180": -2.791210799753048,
+  "k1_240": -2.8503226908618,
+  "k1_300": -5.541203663061828,
+  "k1_360": -4.215251871120163,
+  "k1_420": -3.047711481343372,
+  "k1_480": -4.453523398335218,
+  "k2_000": 0.8387122060841836,
+  "k2_060": -2.4821960602964577,
+  "k2_120": -1.4526365414033504,
+  "k2_180": -3.6864519458986726,
+  "k2_240": -0.9256631171586562,
+  "k2_300": -0.4834028764254761,
+  "k2_360": -3.7461828771968975,
+  "k2_420": -1.9274044813105018,
+  "k2_480": -0.8143292659901893,
+  "bar_01_deg": -97.9430253479535,
+  "bar_04_deg": -100.94830431977007,
+  "bar_07_deg": -98.01005418881644,
+  "bar_10_deg": -95.77555959447542,
+  "bar_13_deg": -87.2827200791985,
+  "bar_16_deg": -87.55792705161093,
+  "clamp_x": -0.006082913302884428,
+  "clamp_y": 0.5424653125174479,
+  "clamp_z": 0.046560095953102745,
+  "clamp_yaw_deg": -1.0646744369660004,
+  "clamp_pitch_deg": -1.4391106711066923
+ },
+ "baseline_objective": 0.7886204648915123,
+ "objective": 0.7862350030431855,
+ "max_error": 4.324705312880391,
+ "numerical_qualification": {
+  "passed": true,
+  "tolerance": 0.00773522219580515,
+  "feature_difference_max": [
+   0.004184642018346549,
+   2.209650678763886e-06
+  ]
+ },
+ "identifiability": {
+  "rank": 31,
+  "raw_dimension": 31,
+  "conclusive": true,
+  "singular_values": [
+   5.924223031458985,
+   5.101234462197354,
+   4.717147125004301,
+   4.412479087352486,
+   3.22545611560294,
+   2.5795256644046,
+   2.194262549287102,
+   2.0585502823034987,
+   1.5697415112196158,
+   1.2443504378567183,
+   1.0057158221939073,
+   0.9534082538450213,
+   0.9133653680970559,
+   0.8759169064613902,
+   0.8452513175920676,
+   0.7164246118255821,
+   0.6608594338293055,
+   0.6429887004684471,
+   0.6404701169698689,
+   0.5611762001886204,
+   0.5374868980773632,
+   0.43184262905953114,
+   0.3488223415999143,
+   0.3267642264133479,
+   0.22676234464519668,
+   0.203841853057939,
+   0.1589951566681525,
+   0.13462364301384036,
+   0.10742675936753322,
+   0.05927549240393706,
+   0.05779875333213716
+  ],
+  "threshold": 0.005924223031458986
+ },
+ "optimizer": {
+  "generation": 6,
+  "exhausted": true,
+  "phase": "step",
+  "iterations": 2,
+  "objective": 0.7862350528393578,
+  "gradient_norm": 0.001068762925985395,
+  "blocked_coordinates": [],
+  "step_objective": 0.7862350030431843,
+  "step_lambda": 0.08619535664753032,
+  "step_length": 0.0003114043250249146,
+  "valid_steps": 32,
+  "improved": false,
+  "held_parameters": []
+ },
+ "rollouts": {
+  "baseline": 48,
+  "qualification": 432,
+  "analysis": 8928,
+  "train": 9216,
+  "training_retest": 48,
+  "validation": 108
+ },
+ "training_retest": {
+  "passed": true,
+  "experiments": [
+   {
+    "experiment": "EXP-01/0.30m_roll0/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.002838248670048256,
+    "max_point_error_m": 0.005337744751704183,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.30m_roll0/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.002225591971529875,
+    "max_point_error_m": 0.004695375839774321,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.30m_roll0/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.002455580500231308,
+    "max_point_error_m": 0.0050495644109587855,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.30m_roll90/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0030572624766787085,
+    "max_point_error_m": 0.005932756609482538,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.30m_roll90/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.00217037041475385,
+    "max_point_error_m": 0.003439058391894763,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.30m_roll90/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0019783492017560987,
+    "max_point_error_m": 0.003274721305782887,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.30m_roll180/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0024307667222008334,
+    "max_point_error_m": 0.0034985321503848703,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.30m_roll180/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0017495396568730876,
+    "max_point_error_m": 0.0025860461822136073,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.30m_roll180/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0017040270092656693,
+    "max_point_error_m": 0.002722986548686806,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.30m_roll270/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0019491195360815546,
+    "max_point_error_m": 0.002734352630173174,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.30m_roll270/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0018748885420287892,
+    "max_point_error_m": 0.0030983330564890196,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.30m_roll270/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.001877445245167468,
+    "max_point_error_m": 0.003612400707145175,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.50m_roll0/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0021778619818493207,
+    "max_point_error_m": 0.0037798594554607876,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.50m_roll0/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.002473084772679316,
+    "max_point_error_m": 0.004175594039586768,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.50m_roll0/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0024189187723664433,
+    "max_point_error_m": 0.003946480595447454,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.50m_roll90/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.003528147616219397,
+    "max_point_error_m": 0.006260515231639286,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.50m_roll90/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0032680948323903086,
+    "max_point_error_m": 0.008638723776363509,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.50m_roll90/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0018386248161293434,
+    "max_point_error_m": 0.003582779538378373,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.50m_roll180/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0026575454059140162,
+    "max_point_error_m": 0.00631048848919145,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.50m_roll180/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0018435524647355764,
+    "max_point_error_m": 0.0035279793694561355,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.50m_roll180/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.00312251188486386,
+    "max_point_error_m": 0.004680821893994851,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.50m_roll270/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.001494061857122551,
+    "max_point_error_m": 0.0034159632190106323,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.50m_roll270/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0032321078153834063,
+    "max_point_error_m": 0.0070272006857723295,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.50m_roll270/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0028230823823851498,
+    "max_point_error_m": 0.006137216543917017,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.10m_roll0/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.00169444367355429,
+    "max_point_error_m": 0.0022454761290819493,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.10m_roll0/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0017271116896871795,
+    "max_point_error_m": 0.002291030250787803,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.10m_roll0/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0017413617456727988,
+    "max_point_error_m": 0.002307160693886589,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.10m_roll90/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0025856677189534773,
+    "max_point_error_m": 0.0038832413521928465,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.10m_roll90/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0025836494875883607,
+    "max_point_error_m": 0.003880841105489044,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.10m_roll90/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0025925955311456397,
+    "max_point_error_m": 0.003895843828409106,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.10m_roll180/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.00253108539460992,
+    "max_point_error_m": 0.003859622941988476,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.10m_roll180/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0025506939432651966,
+    "max_point_error_m": 0.003873299721509828,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.10m_roll180/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.002559324626019897,
+    "max_point_error_m": 0.0038825919311019116,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.10m_roll270/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.002129875540330015,
+    "max_point_error_m": 0.0027253172377493763,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.10m_roll270/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.002181908084068486,
+    "max_point_error_m": 0.0028254713033263584,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.10m_roll270/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0021780582115650004,
+    "max_point_error_m": 0.0027842838109475264,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.15m_roll0/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0018569892604024085,
+    "max_point_error_m": 0.0035525853955863267,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.15m_roll0/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.001861172146759353,
+    "max_point_error_m": 0.0035685107665495625,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.15m_roll0/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0018584429265955332,
+    "max_point_error_m": 0.003565434225965799,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.15m_roll90/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0039959621062873015,
+    "max_point_error_m": 0.006694703773892751,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.15m_roll90/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0038948345222708882,
+    "max_point_error_m": 0.006698558931487298,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.15m_roll90/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0039201769849615,
+    "max_point_error_m": 0.00668854309876562,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.15m_roll180/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0017215910835027641,
+    "max_point_error_m": 0.0031037894300471832,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.15m_roll180/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.001733539524804308,
+    "max_point_error_m": 0.0031209264999266504,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.15m_roll180/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0017393807081973775,
+    "max_point_error_m": 0.0031337147685633598,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.15m_roll270/take1",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0013976204449532889,
+    "max_point_error_m": 0.0020224676142827193,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.15m_roll270/take2",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0012871329294477322,
+    "max_point_error_m": 0.0020703383198743103,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-03B/0.15m_roll270/take3",
+    "split": "training",
+    "valid": true,
+    "point_rms_m": 0.0013788117744319508,
+    "max_point_error_m": 0.0019982230572822795,
+    "passed": true
+   }
+  ]
+ },
+ "validation": {
+  "passed": true,
+  "status": "evaluated",
+  "experiments": [
+   {
+    "experiment": "EXP-01/0.40m_roll0/take2",
+    "split": "validation",
+    "valid": true,
+    "point_rms_m": 0.013714456905737547,
+    "max_point_error_m": 0.02181384674102786,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.40m_roll0/take3",
+    "split": "validation",
+    "valid": true,
+    "point_rms_m": 0.008503208093554092,
+    "max_point_error_m": 0.013670315456558101,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.40m_roll0/take4",
+    "split": "validation",
+    "valid": true,
+    "point_rms_m": 0.009566329175079095,
+    "max_point_error_m": 0.015424544068196325,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.40m_roll90/take1",
+    "split": "validation",
+    "valid": true,
+    "point_rms_m": 0.005625450874290513,
+    "max_point_error_m": 0.010705203543568857,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.40m_roll90/take2",
+    "split": "validation",
+    "valid": true,
+    "point_rms_m": 0.01074513123993802,
+    "max_point_error_m": 0.01721955194817559,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.40m_roll90/take3",
+    "split": "validation",
+    "valid": true,
+    "point_rms_m": 0.013072185106979021,
+    "max_point_error_m": 0.02101351630706195,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.40m_roll180/take1",
+    "split": "validation",
+    "valid": true,
+    "point_rms_m": 0.012794568564221164,
+    "max_point_error_m": 0.021350868701680563,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.40m_roll180/take2",
+    "split": "validation",
+    "valid": true,
+    "point_rms_m": 0.020215484711892936,
+    "max_point_error_m": 0.03635819798716362,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.40m_roll180/take3",
+    "split": "validation",
+    "valid": true,
+    "point_rms_m": 0.025245752413662153,
+    "max_point_error_m": 0.045832028360414764,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.40m_roll270/take1",
+    "split": "validation",
+    "valid": true,
+    "point_rms_m": 0.004496528036535129,
+    "max_point_error_m": 0.005788898350687737,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.40m_roll270/take2",
+    "split": "validation",
+    "valid": true,
+    "point_rms_m": 0.0034879192619681637,
+    "max_point_error_m": 0.005588210379740092,
+    "passed": true
+   },
+   {
+    "experiment": "EXP-01/0.40m_roll270/take3",
+    "split": "validation",
+    "valid": true,
+    "point_rms_m": 0.0038761763257985984,
+    "max_point_error_m": 0.006550168836224458,
+    "passed": true
+   }
+  ],
+  "numerical_retest": [
+   {
+    "passed": true,
+    "feature_difference_max": 0.002262225039450637
+   },
+   {
+    "passed": true,
+    "feature_difference_max": 1.1382784202289579e-07
+   }
+  ],
+  "limits": {
+   "training": {
+    "take_point_rms_m": 0.006,
+    "take_max_point_error_m": 0.015
+   },
+   "validation": {
+    "take_point_rms_m": 0.03,
+    "take_max_point_error_m": 0.05
+   }
+  }
+ }
+}

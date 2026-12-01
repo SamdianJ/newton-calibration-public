@@ -75,6 +75,8 @@ jobs:
           overwrite: true
       - name: Archived evidence
         run: uv run --no-sync -m examples.cable_calibration.verify
+      - name: Static cable archive
+        run: uv run --no-sync -m examples.cable_3d_static.verify
       - name: Synthetic calibration demos
         run: |
           uv run --no-sync newton-calibration demo --case sliding --optimizer grid --workspace "$RUNNER_TEMP/sliding"
