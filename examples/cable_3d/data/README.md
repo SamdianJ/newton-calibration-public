@@ -34,9 +34,11 @@ not bundled; the files below are their processed output, restricted to what the 
 - **0.40 m release segments** of EXP-01 and the **six cantilever-load records at 0.40 m**: they have
   not been used by any stage and stay sealed as blind evidence for a later validation of S3 (and of
   a model with tip mass).
-- `EXP-01/0.40m_roll0/take1/Take_099.trc`: byte-identical to `EXP-01/0.50m_roll270/take3/Take_099.trc`
-  (same SHA-256), a copy filed under the wrong condition. The 0.50 m take is used as development data;
-  the 0.40 m copy is left out, so 0.40 m roll 0 has two takes.
+- `EXP-01/0.40m_roll0/take1/Take_099.trc` is byte-identical to `EXP-01/0.50m_roll270/take3/Take_099.trc`
+  (same SHA-256): one recording filed under two conditions. Its release frequency (1.59 Hz; the other
+  0.50 m takes 1.64–1.67 Hz), tip side and band chain match 0.50 m roll 270, so it is used as that take
+  and the 0.40 m copy is left out; 0.40 m roll 0 has two takes. The recording's original folder was not
+  rechecked.
 - Other cards of the same session (rest shape on a table, short cantilevers, tip loads) are not used
   by this case.
 

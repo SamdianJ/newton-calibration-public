@@ -191,7 +191,7 @@ Fitted values: EI 3.01e-3 N m², GJ/EI 0.70; development roll corrections −10�
 0.50 m roll-90 takes (−25°, −18.9°, −17.7°).
 
 External validation (commit 320de18, `validate_holdout.py`, approved thresholds) on the 12 static
-0.40 m takes (13 sealed; Take_099 excluded, a byte-identical copy of 0.50 m roll 270 take 3): PASSED. Worst take point RMS
+0.40 m takes (13 sealed; Take_099 excluded: byte-identical to 0.50 m roll 270 take 3, which it matches): PASSED. Worst take point RMS
 15.7 mm and maximum error 27.6 mm (roll 180 take 3); condition mean-shape RMS 6.4–9.9 mm. The
 protocol text in the thresholds file still describes one roll per condition; the per-take refit
 used here was decided on 2026-11-19, before any holdout result.
