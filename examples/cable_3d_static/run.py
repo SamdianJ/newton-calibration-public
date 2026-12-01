@@ -19,9 +19,19 @@ import json
 import math
 from pathlib import Path
 
-from newton_calibration import Decision, Evaluator, Evidence, Parameter, Parameters, Play, Rollout, Template, Tuning
+from newton_calibration import (
+    Decision,
+    Evaluator,
+    Evidence,
+    LevenbergMarquardt,
+    Parameter,
+    Parameters,
+    Play,
+    Rollout,
+    Template,
+    Tuning,
+)
 
-from ..cable_3d.lm import LevenbergMarquardt  # the bounded Levenberg-Marquardt of the S2 statics
 from .asset import DEFAULT_CONFIG, StaticCableAsset
 from .evidence import DEFAULT_DATASET, POSITION_SCALE_M, experiments, load, sha256
 from .model import field_names, mount_name

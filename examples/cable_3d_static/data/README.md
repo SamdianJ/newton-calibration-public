@@ -11,9 +11,10 @@ SPDX-License-Identifier: CC-BY-4.0
 41.82 g) held in a horizontal clamp. Raw captures (TRC files, 120 Hz, unlabeled markers) and the
 processing scripts are not bundled; each record names its delivery file and that file's SHA-256.
 
-The EXP-01 captures are the ones of [`../../cable_3d/data`](../../cable_3d/data/README.md), processed
-separately: this file adds the twist bars, the marker slots counted from the tip and the EXP-03B short
-cantilevers. Over the 35 takes in both files the marker positions agree to 0.05 mm (median) and
+The EXP-01 captures were processed before for a separate static calibration of this cable, which is
+not part of this repository. Compared with that processing, this file adds the twist bars, the marker
+slots counted from the tip and the EXP-03B short cantilevers. Over the 35 takes in both, the marker
+positions agree to 0.05 mm (median) and
 0.46 mm (95th percentile); Take_095 and Take_122 have one marker more here.
 
 | Card | Free lengths | Rolls | Repeats | Use |

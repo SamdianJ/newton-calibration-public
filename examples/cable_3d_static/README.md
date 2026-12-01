@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Static 3D cable: the gravity-free shape from roll-scan statics
 
-[Repository](../../README.md) · [Bundled evidence](data/README.md) · [3D cable case (S2, S3)](../cable_3d/README.md)
+[Repository](../../README.md) · [Bundled evidence](data/README.md)
 
 A cable hanging from a clamp shows its rest shape bent by its own weight. One settled shape cannot
 tell the two apart: a soft, straight cable and a stiff, curved one can hang the same way. Turning the
@@ -14,9 +14,10 @@ stays vertical. This example fits a rod model to the settled shapes of one netwo
 lengths and four clamp rolls with the common `Tuning` lifecycle, and then computes the shape the
 cable takes without gravity: its rest shape.
 
-It uses the cable and capture session of the [3D cable case](../cable_3d/README.md), whose stage S2
-fits the same EXP-01 statics. This case adds the paper twist bars and the short cantilevers (EXP-03B),
-fits the clamp of every take, and reports the gravity-free shape (section 7 compares the two).
+The EXP-01 statics of this cable were fitted before in a separate static calibration, called S2
+below, which is not part of this repository. This case adds the paper twist bars and the short
+cantilevers (EXP-03B), fits the clamp of every take, and reports the gravity-free shape (section 7
+compares the two).
 
 **Result.** The run is `accepted` against provisional gates (section 6): bending rigidity
 3.56e-3 N m², twisting rigidity 1.69e-3 N m², and a rest curvature of 2–6 1/m along the tracked
@@ -50,7 +51,7 @@ its source file and that file's SHA-256.
 | `evidence.py` | Experiments and settings from `data/static_shapes.json` |
 | `asset.py` | `Asset` and `Environment`; episodes run in spawned worker processes |
 | `validation.py` | Per-take gates on the marker positions |
-| `run.py` | Tuning factory and CLI; the optimizer is the bounded Levenberg–Marquardt of [`../cable_3d/lm.py`](../cable_3d/lm.py) |
+| `run.py` | Tuning factory and CLI; the optimizer is the package's bounded `LevenbergMarquardt` |
 | `newton_check.py` | Deployment check: the candidate on Newton `SolverVBD` rods (`ModelBuilder.add_rod`, float32, CUDA) against the reference rod; recorded, not a gate |
 | `gravity_free.py`, `archive.py`, `verify.py`, `figures.py` | Gravity-free shapes of a candidate, archive of a run, archive check, README figures |
 
@@ -121,7 +122,7 @@ bounds were re-centred on its candidate, which is the baseline of the archived r
 
 | Path | Content |
 |---|---|
-| [`data/`](data/README.md) | `static_shapes.json`: processed settled shapes of the 60 takes, with the twist bars; provenance, hashes and the relation to `../cable_3d/data` in its README |
+| [`data/`](data/README.md) | `static_shapes.json`: processed settled shapes of the 60 takes, with the twist bars; provenance, hashes and the relation to the earlier processing in its README |
 | `configs/baseline.json` | Baseline parameters and their source |
 | `configs/thresholds.json` | Per-take gates for the training retest and the validation |
 | `archive/candidate_asset.json` | The exported candidate of the archived run |
@@ -207,7 +208,7 @@ Validation per roll (three takes each, point RMS): 0° 8.5–13.7 mm, 90° 5.6�
 270° 3.5–4.5 mm. The profiled exit tilts of the training takes reach 4.9°; 3° at the clamp alone moves
 a 0.40 m tip by about 20 mm, and the validation has no tilt.
 
-**Compared with S2 of the 3D cable case.** S2 fits B = 3.10e-3 N m² and C/B = 0.64 to the 0.30 and
+**Compared with S2.** S2 fits B = 3.10e-3 N m² and C/B = 0.64 to the 0.30 and
 0.50 m EXP-01 band positions relative to the first band, with a roll correction per take as a search
 parameter, one clamp tilt common to all takes, the clamp distance from a rule, curvature knots every
 0.1 m and no bars; its worst 0.40 m validation take has 12.6 mm point RMS after refitting the roll of
@@ -238,9 +239,9 @@ Under gravity at the same clamp, the tip marker moves by 1 mm at 0.10 m, 4–5 m
 
 **Newton deployment check** (`archive/newton_check.json`). Every take at the candidate and its fitted
 boundary, on a Newton rod with the same segments (3 per marker interval, about 10 mm), rest shape,
-stiffness and weight as the reference rod, relaxed from the reference equilibrium with the Newton
-numerics of the 3D cable case (dt 0.25 ms, 80 iterations, 9 s with velocity resets every 0.25 s) and
-again with half the time step. Newton 1.6.0.dev0 (`d37f4d3`), Warp 1.17.0, float32, one NVIDIA
+stiffness and weight as the reference rod, relaxed from the reference equilibrium with dt 0.25 ms,
+80 iterations and 9 s of settling with velocity resets every 0.25 s, and again with half the time
+step. Newton 1.6.0.dev0 (`d37f4d3`), Warp 1.17.0, float32, one NVIDIA
 GeForce RTX 5070 Ti Laptop GPU.
 
 | | Newton − reference, point RMS (worst point) | Newton − measured | Reference − measured |
@@ -289,4 +290,5 @@ reference rod); it does not change the fit. The cables are built with their clam
 - **Forward model.** The calibration and the gravity-free shapes use the NumPy reference rod in this
   directory, not the JAX reference rod of S2 (no JAX needed); for a straight 0.5 m cantilever the two
   agree to 0.01 mm. Newton runs only in the recorded deployment check: under gravity its statics stay
-  within 5.4 mm RMS of the reference but depend on the time step, and CI does not run it (no GPU).
+  within 5.4 mm RMS of the reference but depend on the time step. CI does not run that check (no
+  GPU); it runs one 0.10 m take on the CPU with 0.5 s of settling.

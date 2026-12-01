@@ -10,7 +10,7 @@ Every take is built twice at the candidate and at the clamp boundary fitted to i
 gravity-free shapes file, ``archive/gravity_free.json`` by default): as the reference rod of this
 case, solved by Newton's method, and as a Newton rod (``ModelBuilder.add_rod``, SolverVBD, float32)
 with the same segments, rest shape, stiffness and weight. Both use 3 segments per marker interval
-(about 10 mm, as the 3D cable case's Newton check; the calibration uses 2). All takes share one
+(about 10 mm; the calibration uses 2). All takes share one
 Newton model; the cables do not interact, and each is built with its clamp point at the world origin
 and moved back for the comparison. Built at their motion-capture positions (clamp about 0.54 m from
 the origin), the float32 rods settled up to 70 mm away from the reference at 0.30 m.
@@ -19,8 +19,8 @@ The Newton rod is built in the gravity-free shape, which SolverVBD caches as its
 readback requires that cache, the joint stiffnesses, masses and the clamp frames to match what was
 requested. Without gravity this construction pose is the Newton equilibrium, so the gravity-free
 shapes of the two rods agree by construction. The free segments are then moved to the reference
-equilibrium under gravity and relax with the numerics of the 3D cable case's Newton statics
-(``../cable_3d/run.py``, ``BASE_NUMERIC``); starting there selects the reference branch, and the drift
+equilibrium under gravity and relax with the numerics in ``BASE_NUMERIC``; starting there selects the
+reference branch, and the drift
 over the last block shows whether Newton holds an equilibrium nearby. The ``dt/2`` variant repeats the
 relaxation with half the time step (same block duration): a Newton - reference gap that shrinks with
 the step is unconverged Newton statics, not a difference between the rod models.
@@ -47,9 +47,25 @@ from .run import DISCRETIZATION, FIXED, NUMERIC
 
 CASE = Path(__file__).resolve().parent
 INERTIA_RADIUS_M = 0.0027  # cable radius (diameter 5.4 mm) for the segment inertia; statics do not depend on it
-STRETCH_STIFFNESS = 1.0e5  # N/m per joint, as in the 3D cable case; axial strain under self-weight ~1e-6
-VARIANTS = ("base", "dt/2")  # the 3D cable case's Newton numerics, and the same with half the time step
-SUBDIVISIONS = 3  # segments per marker interval, about 10 mm as in the 3D cable case's Newton check
+STRETCH_STIFFNESS = 1.0e5  # N/m per joint; axial strain under self-weight ~1e-6
+VARIANTS = ("base", "dt/2")  # BASE_NUMERIC, and the same with half the time step
+SUBDIVISIONS = 3  # segments per marker interval, about 10 mm
+# SolverVBD statics: relax to rest in blocks, zeroing the velocities after each block.
+BASE_NUMERIC = {
+    "device": "cuda:0",
+    "dtype": "float32",
+    "dt": 0.00025,
+    "iterations": 80,
+    "block_steps": 1000,  # 250 ms; kinetic-damping interval and drift window
+    "graph_steps": 50,  # steps per captured CUDA graph
+    "settle_time_s": 9.0,
+    "drift_tolerance_m": 5.0e-4,  # per block
+    "velocity_reset": True,
+    "relaxation_damping": 2.0e-4,  # N m^2 s/rad (per joint: / h); numerical, statics only
+    "avbd_gamma": 0.999,
+    "attachment_linear_ke": 1.0e7,
+    "attachment_angular_ke": 1.0e5,
+}
 
 
 def _summary(d):
@@ -306,8 +322,6 @@ def check(
     dataset=DEFAULT_DATASET,
 ):
     """Run the check; returns the report (see the module docstring)."""
-    from ..cable_3d.run import BASE_NUMERIC  # noqa: PLC0415  (imports SciPy; this check needs Newton anyway)
-
     base = dict(BASE_NUMERIC, device=device)
     if settle_time is not None:
         base["settle_time_s"] = float(settle_time)
@@ -377,7 +391,7 @@ def main():
     ap.add_argument("--candidate", default=str(CASE / "archive" / "candidate_asset.json"))
     ap.add_argument("--shapes", default=str(CASE / "archive" / "gravity_free.json"))
     ap.add_argument("--device", default="cuda:0")
-    ap.add_argument("--settle-time", type=float, default=None, help="seconds; default from the 3D cable case")
+    ap.add_argument("--settle-time", type=float, default=None, help="seconds; default from BASE_NUMERIC")
     ap.add_argument("--variants", nargs="+", default=list(VARIANTS), choices=list(VARIANTS))
     ap.add_argument("--subdivisions", type=int, default=SUBDIVISIONS, help="segments per marker interval")
     ap.add_argument("--output", help="report JSON; an existing file is not overwritten")
