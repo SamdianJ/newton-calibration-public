@@ -34,8 +34,9 @@ not bundled; the files below are their processed output, restricted to what the 
 - **0.40 m release segments** of EXP-01 and the **six cantilever-load records at 0.40 m**: they have
   not been used by any stage and stay sealed as blind evidence for a later validation of S3 (and of
   a model with tip mass).
-- `Take_099.trc` (labeled 0.40 m roll 0): excluded from both sets. Its release frequency and shape
-  suggest a mislabeled 0.50 m take; the label was not confirmed either way.
+- `EXP-01/0.40m_roll0/take1/Take_099.trc`: byte-identical to `EXP-01/0.50m_roll270/take3/Take_099.trc`
+  (same SHA-256), a copy filed under the wrong condition. The 0.50 m take is used as development data;
+  the 0.40 m copy is left out, so 0.40 m roll 0 has two takes.
 - Other cards of the same session (rest shape on a table, short cantilevers, tip loads) are not used
   by this case.
 
