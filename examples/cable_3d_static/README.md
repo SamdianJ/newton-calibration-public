@@ -162,8 +162,8 @@ Each run writes a new directory with `resolved.json`, `run_state.json`, one JSON
 selected candidate, `candidate_asset.json` and `result.json`. Use `--workers` up to the number of
 cores: an episode is 0.05–1 s of single-threaded NumPy, and the workers set one BLAS thread each.
 
-Newton deployment check (needs the `newton` and `cable` extras and a CUDA device; about 6 minutes for
-both time steps on one laptop GPU; refuses to overwrite a report):
+Newton deployment check (needs the `newton` and `cable` extras and a CUDA device; about 7 minutes for
+both time steps on one GPU; refuses to overwrite a report):
 
 ```bash
 python -m examples.cable_3d_static.newton_check --device cuda:0 --output CHECK.json
@@ -187,8 +187,8 @@ test. Review them before relying on the acceptance.
 
 ## 7. Results
 
-The archived run (`archive/summary.json`) took 136 s with 30 workers on a 32-core x86_64 CPU (Python
-3.12, NumPy 2.5); 18 780 episodes.
+The archived run (`archive/summary.json`) took 246 s with 8 workers on an x86_64 CPU (Python 3.12,
+NumPy 2.5); 18 780 episodes.
 
 | Quantity | Value |
 |---|---|
@@ -241,23 +241,24 @@ Under gravity at the same clamp, the tip marker moves by 1 mm at 0.10 m, 4–5 m
 boundary, on a Newton rod with the same segments (3 per marker interval, about 10 mm), rest shape,
 stiffness and weight as the reference rod, relaxed from the reference equilibrium with dt 0.25 ms,
 80 iterations and 9 s of settling with velocity resets every 0.25 s, and again with half the time
-step. Newton 1.6.0.dev0 (`d37f4d3`), Warp 1.17.0, float32, one NVIDIA
-GeForce RTX 5070 Ti Laptop GPU.
+step. Newton 1.6.0.dev0 (`d37f4d3`), Warp 1.17.0, float32, one NVIDIA RTX 5880 Ada (48 GB virtual
+GPU).
 
 | | Newton − reference, point RMS (worst point) | Newton − measured | Reference − measured |
 |---|---|---|---|
 | 0.10 m | 0.01 mm (0.02) | 1.7–2.6 mm | 1.7–2.6 mm |
 | 0.15 m | 0.02–0.04 mm (0.06) | 1.3–4.0 mm | 1.3–4.0 mm |
 | 0.30 m | 0.4–1.6 mm (2.9) | 1.8–3.1 mm | 1.7–3.1 mm |
-| 0.40 m (boundary profiled, not predicted) | 1.1–3.5 mm (6.3) | 2.3–4.7 mm | 2.0–3.8 mm |
-| 0.50 m | 2.3–5.4 mm (9.3) | 2.7–5.6 mm | 1.5–3.5 mm |
+| 0.40 m (boundary profiled, not predicted) | 1.2–3.3 mm (6.1) | 2.3–4.6 mm | 2.0–3.8 mm |
+| 0.50 m | 2.4–5.4 mm (9.3) | 2.7–5.6 mm | 1.5–3.5 mm |
 
 The readback matches the requested rods to 3e-7 (stiffness, line density, the cached rest curvature
 and the clamp frames), and without gravity the Newton rods hold the gravity-free shapes to 2e-8 m:
 SolverVBD caches its rest shape from the construction pose, which is the gravity-free shape. All 60
-takes settle (drift below 0.5 mm per block), also with half the time step. With half the step the
-0.50 m gaps become 1.3–4.4 mm: at roll 90° they shrink (worst 5.4 to 3.1 mm), at roll 180° they stay
-at 4.0–4.4 mm. The check does not separate Newton's convergence from the difference
+takes settle (drift below 0.5 mm per block). With half the time step 59 settle: one 0.40 m take at
+roll 180° still drifts 0.65 mm in its last block, and the worst 0.40 m gap grows from 3.3 to 4.3 mm.
+With half the step the 0.50 m gaps become 1.2–4.4 mm: at roll 90° they shrink (worst 5.4 to 3.3 mm),
+at roll 180° they stay at 4.1–4.4 mm. The check does not separate Newton's convergence from the difference
 between the two discretizations (DER bending and twist measures in SolverVBD, rotation vectors in the
 reference rod); it does not change the fit. The cables are built with their clamp point at the world origin; built at their motion-capture positions
 (clamp about 0.54 m from the origin), the same rods settled up to 70 mm from the reference at 0.30 m.

@@ -61,6 +61,19 @@ def experiment_id(record):
     return record["file"].rsplit("/", 1)[0]
 
 
+def _dot(a, b):
+    """Dot product of two 3-vectors by scalar arithmetic.
+
+    ``a @ b`` and the 1-D ``np.linalg.norm`` call BLAS, whose result depends on the processor's
+    instruction set in the last bit; the evidence would then have another identity on another machine.
+    """
+    return float(a[0] * b[0] + a[1] * b[1] + a[2] * b[2])
+
+
+def _norm(v):
+    return math.sqrt(_dot(v, v))
+
+
 def _unit(v):
     return v / np.linalg.norm(v, axis=-1, keepdims=True)
 
@@ -72,15 +85,15 @@ def _wrap(angle):
 def _transport(vector, t0, t1):
     """Parallel-transport ``vector`` (normal to t0) to be normal to t1 by the minimal rotation."""
     axis = np.cross(t0, t1)
-    s = np.linalg.norm(axis)
+    s = _norm(axis)
     if s < 1e-12:
         return vector
     axis /= s
-    angle = math.atan2(s, float(t0 @ t1))
+    angle = math.atan2(s, _dot(t0, t1))
     return (
         vector * math.cos(angle)
         + np.cross(axis, vector) * math.sin(angle)
-        + axis * (axis @ vector) * (1 - math.cos(angle))
+        + axis * _dot(axis, vector) * (1 - math.cos(angle))
     )
 
 
@@ -98,7 +111,7 @@ def measured_bars(record):
     points = markers_m(record)
     slots = list(record["markers"]["slot"])
     chords = _unit(np.diff(points, axis=0))
-    q = [_unit(UP - (UP @ chords[0]) * chords[0])]
+    q = [_unit(UP - _dot(UP, chords[0]) * chords[0])]
     for i in range(1, len(chords)):
         q.append(_unit(_transport(q[-1], chords[i - 1], chords[i])))
     out = []
@@ -107,12 +120,12 @@ def measured_bars(record):
         tangent = chords[0] if i == 0 else chords[-1] if i >= len(chords) else _unit(chords[i - 1] + chords[i])
         e = max(0, min(i - 1, len(chords) - 1))
         reference = _transport(q[e], chords[e], tangent)
-        reference = _unit(reference - (reference @ tangent) * tangent)
+        reference = _unit(reference - _dot(reference, tangent) * tangent)
         normal = np.cross(-tangent, reference)
         ends = np.asarray(bar["ends_mm"], dtype=np.float64) / 1000.0
         direction = ends[1] - ends[0]
-        direction = _unit(direction - (direction @ tangent) * tangent)
-        angle = math.atan2(float(direction @ normal), float(direction @ reference))
+        direction = _unit(direction - _dot(direction, tangent) * tangent)
+        angle = math.atan2(_dot(direction, normal), _dot(direction, reference))
         out.append({"slot": int(bar["slot"]), "marker": i, "direction": direction, "angle": angle})
     return out
 
@@ -124,7 +137,7 @@ def reference_spacing(records):
         points, slots = markers_m(r), r["markers"]["slot"]
         for i in range(1, len(slots)):
             if slots[i - 1] - slots[i] == 1:
-                chords.setdefault(slots[i], []).append(float(np.linalg.norm(points[i] - points[i - 1])))
+                chords.setdefault(slots[i], []).append(_norm(points[i] - points[i - 1]))
     top = max(max(r["markers"]["slot"]) for r in records)
     missing = [i for i in range(top) if i not in chords]
     if missing:

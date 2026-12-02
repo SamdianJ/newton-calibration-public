@@ -8,10 +8,15 @@ import importlib
 import importlib.util
 import json
 import math
+import os
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 
 import numpy as np
 
+ROOT = Path(__file__).resolve().parents[2]
 HAS_NEWTON = all(importlib.util.find_spec(m) is not None for m in ("newton", "warp", "scipy"))
 
 
@@ -93,6 +98,31 @@ class TestCable3DStaticArchive(unittest.TestCase):
         shapes["takes"][first]["gravity_free_m"][-1][1] += 1e-3
         failures = verify.check(takes=1, shapes=shapes)
         self.assertTrue(any(first in f and "gravity_free_m" in f for f in failures), failures)
+
+
+class TestCable3DStaticIdentity(unittest.TestCase):
+    def test_identities_do_not_depend_on_the_blas_kernel(self):
+        """Rebuild the template and evidence identities with OpenBLAS forced to its SSE3 kernels.
+
+        BLAS dot products differ in the last bit between instruction sets, and the identities hash
+        the evidence exactly. Where NumPy does not use OpenBLAS the variable has no effect.
+        """
+        code = (
+            "from examples.cable_3d_static.run import build_tuning\n"
+            "t = build_tuning(); t.evidence.prepare()\n"
+            "print(t.template.resolve().template_id, t.evidence.evidence_id)\n"
+        )
+        identities = set()
+        for kernel in (None, "Prescott"):
+            env = {k: v for k, v in os.environ.items() if k != "OPENBLAS_CORETYPE"}
+            if kernel:
+                env["OPENBLAS_CORETYPE"] = kernel
+            done = subprocess.run(
+                [sys.executable, "-c", code], capture_output=True, text=True, check=False, env=env, cwd=ROOT
+            )
+            self.assertEqual(done.returncode, 0, done.stderr)
+            identities.add(done.stdout.strip())
+        self.assertEqual(len(identities), 1, identities)
 
 
 @unittest.skipUnless(HAS_NEWTON, "Newton not installed")
