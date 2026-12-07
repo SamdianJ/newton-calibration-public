@@ -9,13 +9,18 @@ from unittest import mock
 
 import numpy as np
 
-from newton_calibration import Rollout, SimulationError
+from newton_calibration import Asset, Environment, Rollout, SimulationError, Trace
 from newton_calibration.examples import (
     BatchedOscillatorAsset,
     OscillatorBatchEnvironment,
     make_tuning,
 )
 from newton_calibration.tests.unittest_utils import TempPathTestCase
+
+
+class _BatchOnlyOscillator(Asset):
+    def create_batch_environment(self, template, parameter_values, experiment_settings):
+        return OscillatorBatchEnvironment(parameter_values, template.numeric_settings["dt"], experiment_settings)
 
 
 def _rollout_inputs(tmp_path, **kwargs):
@@ -33,10 +38,40 @@ def _episodes(tuning, trials, experiments):
 
 
 class TestBatchedRollout(TempPathTestCase):
+    def test_single_environment_from_batch_only_asset(self):
+        """Forward a single candidate's parameters, run arguments, result and cleanup."""
+        tuning, _, experiments = _rollout_inputs(self.tmp_path)
+        asset = _BatchOnlyOscillator(tuning.asset.baseline_parameters)
+        experiment = experiments[0]
+        parameters = dict(asset.baseline_parameters)
+        env = tuning.template.instantiate(asset, parameters, experiment)
+        self.assertIsInstance(env, Environment)
+        self.assertEqual(env.applied_parameters, {**tuning.template.fixed_parameters, **parameters})
+
+        trace = Trace(experiment.times, experiment.reference)
+        failure = SimulationError("member diverged")
+        with mock.patch.object(OscillatorBatchEnvironment, "run", side_effect=[[trace], [failure]]) as run:
+            self.assertIs(env.run(experiment.times, seed=17, deadline=4.5), trace)
+            run.assert_called_once_with(experiment.times, seed=17, deadline=4.5)
+            with self.assertRaises(SimulationError) as raised:
+                env.run(experiment.times, seed=18, deadline=None)
+            self.assertIs(raised.exception, failure)
+        with mock.patch.object(OscillatorBatchEnvironment, "close") as close:
+            env.close()
+            close.assert_called_once_with()
+
+    def test_asset_without_environment_factory(self):
+        """Raise when an asset provides neither environment factory."""
+        tuning, _, experiments = _rollout_inputs(self.tmp_path)
+        asset = Asset(tuning.asset.baseline_parameters)
+        with self.assertRaises(NotImplementedError):
+            tuning.template.instantiate(asset, asset.baseline_parameters, experiments[0])
+
     def test_batched_matches_per_episode(self):
         """A batched asset gives the same episodes, traces and readback as per-episode environments."""
         single, trials, experiments = _rollout_inputs(self.tmp_path / "single")
         batched, _, _ = _rollout_inputs(self.tmp_path / "batched", batched=True)
+        batched.asset = _BatchOnlyOscillator(batched.asset.baseline_parameters)
         a = _episodes(single, trials, experiments)
         b = _episodes(batched, iter(trials), iter(experiments))
         self.assertEqual([e.key for e in a], [e.key for e in b])

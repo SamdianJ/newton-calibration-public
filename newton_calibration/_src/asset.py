@@ -79,13 +79,36 @@ class BatchEnvironment(ABC):
         return None
 
 
-class Asset(ABC):
+class _SingleMemberEnvironment(Environment):
+    """Expose a one-member batch through the single-environment interface."""
+
+    def __init__(self, batch: BatchEnvironment) -> None:
+        self._batch = batch
+
+    @property
+    def applied_parameters(self) -> dict[str, float]:
+        (parameters,) = self._batch.applied_parameters
+        return parameters
+
+    def run(self, times: np.ndarray, *, seed: int, deadline: float | None) -> Trace:
+        (result,) = self._batch.run(times, seed=seed, deadline=deadline)
+        if isinstance(result, SimulationError):
+            raise result
+        if not isinstance(result, Trace):
+            raise TypeError("batch member must return a Trace or SimulationError")
+        return result
+
+    def close(self) -> None:
+        self._batch.close()
+
+
+class Asset(ABC):  # noqa: B024 - downstream asset classes can declare their own abstract methods
     """``Asset`` holds construction settings, baseline parameters, and parameter-binding
     logic. When adding a robot or material model, implement model construction, parameter
     application, initial-state reset, and observation readout in these classes.
 
-    ``Asset`` and ``Environment`` are abstract base classes. Use existing subclasses or
-    implement their abstract methods.
+    An asset provides a simulator by implementing ``create_environment()``,
+    ``create_batch_environment()``, or both.
     """
 
     def __init__(self, baseline_parameters: Mapping[str, float], *, config: Mapping[str, Any] | None = None) -> None:
@@ -119,7 +142,6 @@ class Asset(ABC):
         """Identity of ``snapshot()``."""
         return identity(self.snapshot())
 
-    @abstractmethod
     def create_environment(
         self, template: Template, parameter_values: Mapping[str, float], experiment_settings: Mapping[str, Any]
     ) -> Environment:
@@ -128,7 +150,12 @@ class Asset(ABC):
         ``create_environment()`` receives merged fixed and candidate parameters, constructs
         an independent model, solver, and state, and applies experiment boundaries and
         initial conditions.
+
+        The default wraps a one-candidate batch. It raises ``NotImplementedError`` if
+        the asset implements neither environment factory.
         """
+        batch = self.create_batch_environment(template, (parameter_values,), experiment_settings)
+        return _SingleMemberEnvironment(batch)
 
     def create_batch_environment(
         self,

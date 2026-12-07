@@ -99,7 +99,7 @@ The Newton XPBD example shows the full construction of an asset, environment, ev
 1. **Evidence:** create Experiment objects with reference `[T,D]`, times `[T]`, broadcastable positive scales, a Boolean `[T,D]` mask, weights and acquisition-group IDs. Separate training and validation acquisition groups. Slicing one recording does not create an independent experiment.
 2. **Parameters:** define units, bounds, baselines and linear/log transforms. The asset baseline must match exactly. Define only the parameters you are actually fitting.
 3. **Template:** declare fixed physics, initial states, excitations, seeds, numerical settings and discretization. Add refinement templates for timestep/iteration accuracy; decide explicitly whether spatial refinement is a gate or diagnostic.
-4. **Asset / Environment:** implement `Asset.create_environment(template, parameter_values, experiment_settings)`. Each environment owns its mutable simulator state. `applied_parameters` must read back actual simulator values, not echo input.
+4. **Asset / Environment:** implement `Asset.create_environment` for individual candidates or `Asset.create_batch_environment` for batches. Each environment owns its mutable simulator state. Read back the effective values from the simulator and report them through `applied_parameters`.
 5. **Environment.run(times, seed, deadline):** return a Trace aligned to the requested times. Values are `[T,D]`; optional positions are `[T,N,3]`. Use the template integration timestep and honor the monotonic-clock deadline. Raise SimulationError for candidate numerical failures; distinguish implementation errors.
 6. **Rollout / Evaluator:** choose capacity and backend readback tolerances. Keep episode identity and batch order intact. Custom evaluators must preserve losses, metrics, constraints, valid masks and residual-feature contracts.
 7. **Optimizer / Decision:** choose GridSearch or CMAES and set all-phase budgets. Decision alone authorizes continuation.
@@ -249,5 +249,8 @@ An asset opts in by implementing `Asset.create_batch_environment`. Its
 `BatchEnvironment` reports the applied parameters for each member and returns
 one `Trace` or `SimulationError` per candidate, in input order. Each chunk
 uses one experiment and repeat. `Rollout(worlds=4)` limits the candidates per
-chunk. Assets with only `create_environment` continue to use one environment
+chunk. If an asset implements only the batch factory, `Template.instantiate()`
+creates a one-candidate batch and exposes its readback and trace through an
+`Environment`. A `SimulationError` in that candidate's slot is raised by
+`Environment.run()`. Assets with only `create_environment` use one environment
 per episode with the configured thread capacity.
