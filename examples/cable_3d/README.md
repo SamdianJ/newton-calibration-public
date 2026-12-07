@@ -210,6 +210,14 @@ S3 (details in TUNING-SPEC.md):
 Before any fit, the static stiffness plus the creep-derived slow branch and a fast branch of about
 4.3e-3 N m² reproduced the 0.30 m releases to 5–13 mm RMS and the 0.50 m releases to 21–42 mm.
 
+Added release experiments (second session, 2026-12-03; not used in the fit and not bundled): lift
+amplitude series at 0.30 and 0.50 m, thread-cut releases and clamp-motion takes, 30 of 36 takes usable.
+At 0.30 m the measured damping ratio is 0.14–0.17 at every lift from 20 to 200 mm and after thread cuts
+as after hand releases, and the cable next to the clamp shows no motion at the swing frequency that
+matters. The 0.30 m swings of that session are 8–10 % faster than the EXP-01 ones, at or above the
+model. Details, deviations from the plan and excluded takes:
+[TUNING-SPEC.md](TUNING-SPEC.md#added-release-experiments-recorded-2026-12-03-checked-2026-12-07).
+
 ## 8. Limitations
 
 - **Per-length roll constant.** The fitted roll corrections carry a constant per free length (about
@@ -223,12 +231,18 @@ Before any fit, the static stiffness plus the creep-derived slow branch and a fa
   also after re-clamping; it is longer than the seconds-scale creep branch. The first take of each
   condition differs most.
 - **Damping.** The fitted S3 model under-damps the 0.30 m swings (damping ratio 0.07 against 0.17
-  measured; still 0.07 against 0.15 after correcting the release timing) and swings about 12 % too fast
-  there, while 0.50 m agrees; the training gate is on position error and passes regardless. A friction
-  (Jenkins) branch, air drag and a third Maxwell branch were tested and do not fix it.
+  measured; still 0.07 against 0.15 after correcting the release timing); the training gate is on
+  position error and passes regardless. Added experiments rule out the lift amplitude, the hand
+  release and clamp motion as causes: the gap belongs to the material model. A friction (Jenkins)
+  branch, air drag and a third Maxwell branch were tested and do not fix it.
+- **Frequency and free length.** At 0.30 m the model swings about 8 % faster than the EXP-01 takes
+  (12 % after the release-timing correction), while a second clamping swings 8–10 % faster than those
+  takes, at or above the model. The effective free length or the clamp stiffness differs between
+  clampings, and the free length was not measured in either session.
 - **Release timing.** For the large-lift 0.30 m takes the model fits best when released 30–40 ms
   later than the detected release; the hand does not let go instantly.
 - **Newton.** SolverVBD statics depend on iterations and step size for this cable, and the pinned
   Newton has no multi-branch Maxwell rod; Newton results are diagnostics only.
 - **Clamp azimuth.** The fitted yaw is about twice what the near-clamp bands show; it may absorb more
-  than the clamp orientation. A direct measurement of the clamp azimuth would settle it.
+  than the clamp orientation. A direct measurement of the clamp azimuth would settle it; it has not
+  been recorded yet.

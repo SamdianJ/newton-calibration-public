@@ -376,11 +376,85 @@ of milliseconds and imparts velocity).
 Simulation workers are spawned and pinned to one core each: forked workers inherited the parent's
 thread pools, and JAX starts a thread per core, which ran 16 workers at about 250 threads each.
 
+Free-length check (2026-12-01, development takes, outside the lifecycle). An independent static fit
+of the same captures, with a clamp boundary profiled per take, placed the effective clamp of every
+0.30 m take about 10 mm beyond nominal. At the S3 candidate, with nothing refitted, moving the 0.30 m
+clamp out by 5 and 10 mm lowers the model frequency from 4.07 to 3.96 and 3.85 Hz (measured 3.75)
+and leaves the damping ratio at 0.069–0.073; the static shapes get worse (median point RMS 4.6, 7.0
+and 12.1 mm), since S2 fitted the rest curvature and rolls at the nominal length. The clamp distance
+is not identifiable from the statics (it was replaced by the tip-band rule), so only a measured free
+length can settle it. A longer free length could explain most of the frequency gap, not the damping.
+
+## Added release experiments (recorded 2026-12-03, checked 2026-12-07)
+
+Recorded to separate the candidates above. They are not used by S2 or S3 and not bundled; the check
+below used scripts outside this repository and no model. One session, one clamping per free length
+(the first band outside the clamp sits at the same position, within 0.3 mm, in every take of a
+length); in this session the free span points toward −Z of the motion-capture frame.
+
+| Series | Free length, roll | Release | Lift targets | Takes |
+|---|---|---|---|---:|
+| Amplitude | 0.30 m, 180° | hand | 20, 60, 120, 200 mm × 3 | 12 |
+| Amplitude | 0.50 m, 180° | hand | 60, 150, 300 mm × 3 | 9 |
+| Clamp motion | 0.30 m and 0.50 m, 0° | hand | 200 and 400 mm × 3 | 6 |
+| Defined release | 0.30 m 0°, 0.30 m 180°, 0.50 m 0° | thread cut | 200, 50, 400 mm × 3 | 9 |
+
+Deviations from the plan: every recording starts with the cable already held, 1.2–11 s before the
+release, so there is no pre-lift shape and no lift path; the free length was not measured; no
+markers were placed on the clamp or the stand; the knot mass was not recorded; the lift targets were
+recorded in ascending order. Six takes are excluded: two where the hand lowered the cable gradually,
+three irregular thread cuts (0.30 m, 180°) and one with the distal bands lost after the release.
+
+Swing after the release, from the measurements alone (the estimator of the dynamics check above):
+
+| Series | Frequency, Hz: median per group (range) | Damping ratio: median per group (range) |
+|---|---|---|
+| 0.30 m 180°, hand, lifts 20 / 60 / 120 / 200 mm | 3.95 / 3.95 / 4.27 / 4.00 (3.91–4.27) | 0.154 / 0.155 / 0.160 / 0.142 (0.140–0.174) |
+| 0.50 m 180°, hand, lifts 60 / 150 / 300 mm | 1.58 / 1.59 / 1.56 (1.56–1.62) | 0.109 / 0.132 / 0.141 (0.100–0.166) |
+| 0.30 m 0°, hand / thread | 4.30 / 3.71 (3.67–4.40) | 0.144 / 0.144 (0.140–0.199) |
+| 0.50 m 0°, hand / thread | 1.60 / 1.61 (1.57–1.66) | 0.428 / 0.348 (0.342–0.455) |
+
+Peak-to-peak periods at 0.30 m 0° give 4.1–4.3 Hz (hand) and 3.9–4.1 Hz (thread), so the hand/thread
+frequency difference lies within the spread of the estimators. The 0.50 m 0° takes start from a
+nearly horizontal hold 320–410 mm high; their damped-sinusoid summary is rough (residual 7–10 mm).
+
+Clamp, indirectly (no clamp markers): at the swing frequency, during 0.1–2 s after the release, the
+first band outside the clamp moves at most 0.1 mm at 0.30 m and 0.3–0.7 mm at 0.50 m, and the bands
+behind the clamp at most 0.2 mm (the excluded take with lost distal bands is not evaluated). During
+hand holds at 0.50 m with lifts of 300 mm or more, the cable behind the clamp sits 3–8 mm from its
+settled position and returns after the release; thread holds displace it by 0.4–1.8 mm.
+
+Reading:
+- Amplitude: at 0.30 m the damping ratio is 0.14–0.17 at every lift from 20 to 200 mm and the
+  frequency has no trend, so amplitude-dependent stiffness or dissipation does not explain the gap.
+  At 0.50 m the damping ratio rises mildly with the lift (0.11 to 0.14).
+- Release: thread cuts at 0.30 m damp like hand releases; the hand is not the source of the measured
+  damping.
+- Clamp: the cable on both sides of the clamp shows no motion at the swing frequency large enough to
+  matter at 0.30 m.
+- Frequency: at 0.30 m this session swings 8–10 % faster than the EXP-01 takes at the same roll
+  (0°: 4.30 against 3.92 Hz; 180°: about 4.0 against 3.68 Hz), at or above the S3 model (medians 4.08 and
+  3.81 Hz). The free length or the clamp stiffness differs between the clampings, and without a
+  measured free length the two cannot be separated; the S3 frequency gap at 0.30 m is likely a
+  property of the EXP-01 clamping, not of the cable.
+- Damping: the 0.30 m gap (model 0.07, measured about 0.15) persists with another clamping, at every
+  amplitude and without the hand, so it belongs to the material model. The measured damping ratio
+  is about the same at 1.6 Hz (0.10–0.17 at 0.50 m, 180°) and at 4 Hz (0.14–0.17 at 0.30 m), which the
+  two-branch Maxwell spectrum fitted to creep and release does not produce at 4 Hz.
+
+S3 is unchanged. A fit to these takes needs their initial state (no pre-lift shape; the hold time
+before the recording is unknown), the clamp frame of this session and the free length of each
+clamping. The free length and the clamp markers are to be recorded.
+
 ## Open items
 
 - The lifecycle's sensitivity anchors put all parameters at 25 % / 75 % of their bounds; a probe whose
   static solve does not converge stops the run.
 - Newton SolverVBD does not reproduce the converged statics of this cable to 0.5 mm at practical cost.
-- Clamp azimuth and mocap vertical are assumed, not measured.
+- Clamp azimuth and mocap vertical are assumed, not measured; the added session placed no clamp
+  markers.
+- The free length of a clamping was not measured in either session; 10 mm more free length lowers
+  the 0.30 m model frequency by about 5 %.
+- The S3 damping gap at 0.30 m belongs to the material model (added experiments above).
 - Static EI here is the relaxed (long-time) stiffness of a viscoelastic cable; it does not predict
   release frequency or creep.
