@@ -139,6 +139,8 @@ The `versions.device=cpu` field in exported configurations describes TaskTuning 
 
 New runs use Newton `1.9.0.dev0` at commit `c53345412d401232beff0bc71dcb39ce554fdf96` with Warp `1.17.0`. Stage C additionally requires [sls-current.patch](solver/sls-current.patch). The factory checks the rod builder, rod geometry, and VBD solver/test hashes against [current-solver.json](solver/current-solver.json), as well as the actual import location. A released package or another branch is not interchangeable with this pinned source.
 
+CI runs the full calibration test suite with the locked Newton dependency and constructs stages A, B and B*. Stage C uses the separately patched solver described below. Its upstream integration is tracked in [Newton #4825](https://github.com/newton-physics/newton/pull/4825).
+
 The current adapters use `newton.Rod` and the six-DOF rod layout: shear on axes 0–1, stretch on axis 2, bending on axes 3–4, and twist on axis 5. Both bending axes receive the clamp half-span correction and parameter readback checks. The current SLS patch preserves the relaxing bending branch and measured material-history initialization.
 
 The table above, stage configurations, archived traces, [sls-adapted.patch](solver/sls-adapted.patch), and [expected-hashes.json](solver/expected-hashes.json) describe the historical runs. They remain unchanged. New run metadata records the current solver revision, file hashes, and patch identity; historical scores and qualification passes do not apply automatically to the new runtime.
@@ -250,7 +252,7 @@ Historical outcomes remain in the stage result files; solver provenance is in
 [solver](solver/).
 
 The specification and asset note are curated English exports. The HTML reports
-embed their figures and can be opened locally from [reports](reports/). Source
+share three photographs in [reports](reports/) and open locally. Source
 links resolve within the checkout; keep both reports in the same folder for
 language switching. See [local preview instructions](../../docs/publishing-results.md).
 

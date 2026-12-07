@@ -5,29 +5,19 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Viewing and maintaining calibration reports
 
-Reports and their supporting evidence are bundled in the repository. This repository
-does not configure a hosted report site or an automatic publishing workflow.
+The [case and reproduction guide](../examples/cable_calibration/README.md) links the reports and the evidence used to generate their plots.
 
 ## Local preview
 
-From the repository root:
+Open the [English report](../examples/cable_calibration/reports/cable_calibration_en.html) or [Chinese report](../examples/cable_calibration/reports/cable_calibration_zh.html) directly in a browser. Both pages use the three photographs beside them. Keep the pages and photographs together when copying the directory.
+
+For portable copies with the photographs embedded, run this command from the checkout:
 
 ```bash
-python -m http.server 8000 --bind 127.0.0.1
+python -m examples.cable_calibration.export_reports workspace/reports
 ```
 
-Open `http://127.0.0.1:8000/` for the results index, then choose the English or Chinese
-report. Check narrow and desktop layouts, language links, chart toggles, and source links.
-Stop the server when finished.
-
-- [Results index](../index.html)
-- [English report](../examples/cable_calibration/reports/cable_calibration_en.html)
-- [Chinese report](../examples/cable_calibration/reports/cable_calibration_zh.html)
-- [Case and reproduction guide](../examples/cable_calibration/README.md)
-
-The HTML reports embed their figures, plots, and styles and can also be opened directly
-after download. Keep both files in the same folder for language switching. Source links
-are relative to the repository, so browsing the evidence requires the surrounding checkout.
+The exported pages switch languages in the output directory. Links to the underlying evidence still require the checkout.
 
 ## Update the preview image
 

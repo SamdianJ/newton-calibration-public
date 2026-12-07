@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Run your first calibration
 
-[Calibration guide](calibration-guide.md) · [API reference](api-reference.md) · [Cable study](../examples/cable_calibration/README.md)
+[Calibration guide](calibration-guide.md) · [Integration guide](integration-guide.md) · [Cable study](../examples/cable_calibration/README.md)
 
 Fit contact friction for a box simulated by Newton’s `SolverXPBD`, read the result, then use the same interfaces with your own observations and model. The reference trajectories are analytical synthetic data with known initial speeds and friction.
 
@@ -55,203 +55,19 @@ Use the run directory printed by the command. Replace `<run-id>` with that direc
 newton-calibration inspect workspace/newton-sliding/<run-id>
 ```
 
-Open `result.json` for the result, `run_state.json` for analysis and validation reports, and `resolved.json` for the frozen problem definition. Accepted runs include `release/asset.json`, `release/template.json`, and `release/manifest.json`. Keep them together when reusing a fitted model. [Result file reference](api-reference.md#result-files)
+Open `result.json` for the result, `run_state.json` for analysis and validation reports, and `resolved.json` for the frozen problem definition. Accepted runs include `release/asset.json`, `release/template.json`, and `release/manifest.json`. Keep them together when reusing a fitted model. [Result file reference](integration-guide.md#result-files)
 
 ## Assemble the calibration yourself
 
-Save the following as `box_friction_calibration.py` and run `python box_friction_calibration.py`. It shows Newton model construction, synthetic evidence, and all ten calibration members. The bundled command uses the same adapter and assembly. [Adapter source](../examples/box_friction_calibration/backend.py) · [Run source](../examples/box_friction_calibration/run.py)
-
-The adapter consists of `SlidingAsset` and `SlidingEnvironment`. Each candidate and experiment gets a fresh model, solver, collision pipeline, and state pair. Parameter readback uses the model arrays consumed by the solver. Observation snapshots are copied so later CPU simulation steps preserve earlier samples.
-
-```python
-import time
-from threading import Lock
-
-import newton
-import numpy as np
-import warp as wp
-from newton.solvers import SolverXPBD
-
-from newton_calibration import (
-    Asset,
-    Decision,
-    Environment,
-    Evaluator,
-    Evidence,
-    Experiment,
-    GridSearch,
-    Parameter,
-    Parameters,
-    Play,
-    Rollout,
-    Template,
-    Trace,
-    Tuning,
-    Validator,
-)
-
-# Pipeline construction and collision detection both specialize kernels in a shared Warp module.
-_collision_lock = Lock()
-
-
-class SlidingEnvironment(Environment):
-    """Simulate a box on a horizontal plane and observe its center position [m]."""
-
-    def __init__(self, parameters, numeric_settings, initial_speed, config):
-        with _collision_lock:
-            self.dt = float(numeric_settings["dt"])
-            half_x, half_y, half_z = config["half_extents"]
-            builder = newton.ModelBuilder(gravity=(0.0, 0.0, -parameters["gravity"]))
-            material = newton.ModelBuilder.ShapeConfig(
-                density=config["density"],
-                mu=parameters["friction"],
-                mu_torsional=0.0,
-                mu_rolling=0.0,
-            )
-            self.body = builder.add_body(xform=wp.transform((0.0, 0.0, half_z), wp.quat_identity()))
-            self.box_shape = builder.add_shape_box(self.body, hx=half_x, hy=half_y, hz=half_z, cfg=material)
-            self.ground_shape = builder.add_ground_plane(cfg=material)
-            self.model = builder.finalize(device=numeric_settings["device"])
-            self.solver = SolverXPBD(self.model, iterations=numeric_settings["iterations"])
-            self.state_in, self.state_out = self.model.state(), self.model.state()
-            velocities = self.state_in.body_qd.numpy().copy()
-            velocities[self.body, 0] = initial_speed
-            self.state_in.body_qd.assign(velocities)
-            self.collision = newton.CollisionPipeline(self.model)
-            self.contacts = self.collision.contacts()
-
-    @property
-    def applied_parameters(self):
-        materials = self.model.shape_material_mu.numpy()
-        if materials[self.box_shape] != materials[self.ground_shape]:
-            raise ValueError("the box and ground must share the fitted friction coefficient")
-        return {
-            "friction": float(materials[self.box_shape]),
-            "gravity": -float(self.model.gravity.numpy()[0, 2]),
-        }
-
-    def run(self, times, *, seed, deadline):
-        current_time = 0.0
-        positions = []
-        for target in times:
-            while current_time < target - 1e-12:
-                if deadline is not None and time.monotonic() >= deadline:
-                    raise TimeoutError("sliding simulation deadline")
-                step = min(self.dt, target - current_time)
-                self.state_in.clear_forces()
-                with _collision_lock:
-                    self.collision.collide(self.state_in, self.contacts)
-                self.solver.step(self.state_in, self.state_out, None, self.contacts, step)
-                self.state_in, self.state_out = self.state_out, self.state_in
-                current_time += step
-            # CPU NumPy views share state memory that later steps overwrite.
-            positions.append(self.state_in.body_q.numpy()[self.body, :3].copy())
-        positions = np.asarray(positions, dtype=np.float64)[:, None, :]
-        return Trace(times.copy(), positions[:, :, 0].copy(), positions)
-
-
-class SlidingAsset(Asset):
-    """Construct a fresh Newton model for each candidate and experiment."""
-
-    def create_environment(self, template, parameter_values, experiment_settings):
-        settings = template.numeric_settings
-        if settings["solver"] != "SolverXPBD" or settings["dtype"] != "float32":
-            raise ValueError("SlidingAsset requires SolverXPBD with float32 state")
-        if not np.isfinite(settings["dt"]) or settings["dt"] <= 0:
-            raise ValueError("the timestep must be positive and finite")
-        if not isinstance(settings["iterations"], int) or settings["iterations"] < 1:
-            raise ValueError("solver iterations must be a positive integer")
-        return SlidingEnvironment(parameter_values, settings, experiment_settings["initial_speed"], self.config)
-
-
-parameters = Parameters([Parameter("friction", bounds=(0.05, 0.65), baseline=0.15)])
-asset = SlidingAsset(
-    parameters.as_dict(parameters.baseline),
-    config={"half_extents": [0.1, 0.1, 0.05], "density": 1000.0},
-)
-settings = {
-    "slow": {"initial_speed": 1.2, "seed": 1},
-    "fast": {"initial_speed": 2.1, "seed": 2},
-    "holdout": {"initial_speed": 1.7, "seed": 3},
-}
-times = np.linspace(0.0, 1.0, 41)
-gravity = 9.81
-reference_deceleration = 0.35 * gravity
-experiments = []
-for experiment_id, setting in settings.items():
-    speed = setting["initial_speed"]
-    moving_time = np.minimum(times, speed / reference_deceleration)
-    position = speed * moving_time - 0.5 * reference_deceleration * moving_time**2
-    experiments.append(
-        Experiment(
-            id=experiment_id,
-            group=experiment_id,
-            reference=position[:, None],
-            times=times,
-            scale=0.03,
-        )
-    )
-
-evidence = Evidence(
-    train_data=experiments[:2],
-    validation_data=experiments[2:],
-    sources={"kind": "analytical synthetic sliding trajectories", "reference_friction": 0.35},
-)
-template = Template(
-    numeric_settings={
-        "solver": "SolverXPBD",
-        "device": "cpu",
-        "dt": 1.0 / 480.0,
-        "iterations": 8,
-        "dtype": "float32",
-    },
-    discretization={"rigid_bodies": 1, "collision_shapes": 2},
-    fixed_parameters={"gravity": gravity},
-    experiment_settings=settings,
-    refinements=(
-        {"numeric_settings": {"dt": 1.0 / 960.0}},
-        {"numeric_settings": {"iterations": 16}},
-    ),
-    # Map a 1.5 mm position change to features for two equally weighted traces.
-    precision_tolerance=0.0015 / (0.03 * np.sqrt(2 * len(times))),
-    qualification_mode="refinement",
-)
-tuning = Tuning(
-    evidence=evidence,
-    asset=asset,
-    evaluator=Evaluator(loss="squared_error", max_normalized_error=2.0),
-    parameters=parameters,
-    rollout=Rollout(capacity=1, parameter_rtol=1e-6),
-    optimizer=GridSearch(levels=41, batch_size=8),
-    decision=Decision(
-        max_trials=41,
-        max_rollouts=200,
-        max_generations=6,
-        max_seconds=180.0,
-        target=0.005,
-    ),
-    validator=Validator(max_objective=0.01, max_error=1.0 / 6.0),
-    template=template,
-    play=Play(),
-    workspace="workspace/newton-sliding-guide",
-)
-result = tuning.run()
-print(result.acceptance)
-print(result.termination_reason)
-print(result.parameters)
-print(result.run_directory)
-print(result.asset_path)
-if result.acceptance != "accepted":
-    raise SystemExit(1)
-```
+Start with the two files exercised by the Newton CI job. In the [run script](../examples/box_friction_calibration/run.py), `main()` creates the three experiments, splits the evidence, defines the friction search and calls `Tuning.run()`. The [adapter](../examples/box_friction_calibration/backend.py) constructs a fresh Newton model for each episode, reads back the applied friction and samples box positions from the solver state.
 
 The reference assumes constant Coulomb deceleration until stopping. Newton computes the box motion through rigid-body contact and friction. The timestep is 1/480 s with eight XPBD iterations. Numerical checks independently halve the timestep and double the iteration count, before fitting and at the final candidate.
 
-`precision_tolerance` is expressed in evaluator feature units. With two equally weighted training traces, 41 samples per trace, and a 0.03 m scale, the expression above maps to a maximum position change of 1.5 mm. The validator permits 3 mm RMSE and 5 mm maximum error for each checked experiment. The stopping target is a normalized mean squared error of `0.005`. These choices belong to this synthetic example.
+`precision_tolerance` is expressed in evaluator feature units. With two equally weighted training traces, 41 samples per trace, and a 0.03 m scale, the configured tolerance maps to a maximum position change of 1.5 mm. The validator permits 3 mm RMSE and 5 mm maximum error for each checked experiment. The stopping target is a normalized mean squared error of `0.005`. These choices belong to this synthetic example.
 
 `Rollout` uses one worker and a readback relative tolerance of `1e-6` for Newton’s float32 parameter arrays. `Template` fixes gravity, initial speeds, and solver settings during parameter search. All numerical refinements retain the candidate’s physical parameters.
 
-Each `Tuning` instance runs once. Construct fresh members and a fresh `Tuning` when changing the evidence, model, numerical settings, or search definition. Its `run()` method performs preparation and the subsequent stages. [Lifecycle reference](api-reference.md#lifecycle-and-analysis-scope)
+Each `Tuning` instance runs once. Construct fresh members and a fresh `Tuning` when changing the evidence, model, numerical settings, or search definition. Its `run()` method performs preparation and the subsequent stages. [Lifecycle reference](integration-guide.md#lifecycle-and-analysis-scope)
 
 ## Replace single env rollout with multi env rollout
 
@@ -259,7 +75,7 @@ The default example uses single-environment execution with `Rollout(capacity=1)`
 
 ### Run independent CPU environments
 
-Create the rollout below and pass it as `rollout=rollout` when constructing a fresh `Tuning` from the full assembly above.
+Create the rollout below and pass it as `rollout=rollout` when constructing a fresh `Tuning` from the bundled run script.
 
 ```python
 rollout = Rollout(capacity=4, parameter_rtol=1e-6)
@@ -280,7 +96,7 @@ A batch environment receives several complete parameter dictionaries for one exp
 5. Read each box's position at the requested times and return one `Trace` per candidate in input order. For this example, each trace has `values` shaped `[T,1]` and `positions` shaped `[T,1,3]`. Copy retained samples and convert GPU observations to NumPy arrays for the existing evaluator.
 6. Check the deadline during simulation. Return a `SimulationError` in a failed candidate's slot when the failure can be isolated. An exception from the whole call affects the chunk. Release adapter-owned resources in `close()` when needed.
 
-Newton's world identifiers control collision isolation. The adapter must also preserve the correspondence between parameter readback, simulated bodies, and returned traces. [Pinned Newton world construction](https://github.com/newton-physics/newton/blob/c53345412d401232beff0bc71dcb39ce554fdf96/newton/_src/sim/builder.py#L5689) · [Batch interface](api-reference.md#batchenvironment-rollout-and-episode-execute-candidates)
+Newton's world identifiers control collision isolation. The adapter must also preserve the correspondence between parameter readback, simulated bodies, and returned traces. [Pinned Newton world construction](https://github.com/newton-physics/newton/blob/c53345412d401232beff0bc71dcb39ce554fdf96/newton/_src/sim/builder.py#L5689) · [Batch interface](integration-guide.md#batchenvironment-rollout-and-episode-execute-candidates)
 
 Once `SlidingBatchEnvironment` implements these operations with the constructor arguments shown below, add this asset subclass alongside the adapter. It inherits the single-environment construction method and the asset export/reload behavior from `SlidingAsset`.
 
@@ -319,7 +135,7 @@ Overriding `create_batch_environment()` selects the batch execution path automat
 
 The batch implementation must also handle smaller chunks, including one candidate during validation. Episode budgets count every candidate, experiment, and repeat. In this example, a search batch of eight candidates fits within the existing search and rollout budgets.
 
-Before a full calibration, compare the same candidate parameters under single-environment and batch execution. Check parameter readback, trace order, observation times, residuals, and state isolation. Compare different chunk sizes and candidate orders, and repeat the numerical refinements on the selected device. Then run a fresh `Tuning` through export/reload and final validation. The CPU sliding result above establishes the single-environment reference for these checks. [Execution contracts](api-reference.md#running-candidates-together)
+Before a full calibration, compare the same candidate parameters under single-environment and batch execution. Check parameter readback, trace order, observation times, residuals, and state isolation. Compare different chunk sizes and candidate orders, and repeat the numerical refinements on the selected device. Then run a fresh `Tuning` through export/reload and final validation. The CPU sliding result above establishes the single-environment reference for these checks. [Execution contracts](integration-guide.md#running-candidates-together)
 
 ## Replace synthetic observations with measurements
 
@@ -370,11 +186,11 @@ values = positions[:, :, 0].copy()
 return Trace(times.copy(), values, positions)
 ```
 
-The evaluator receives the X-position channel as `[T,1]`, and playback receives XYZ positions as `[T,1,3]`. The simulator-specific state stays inside the environment. [Environment and trace contract](api-reference.md#asset-environment-and-trace-connect-the-simulator)
+The evaluator receives the X-position channel as `[T,1]`, and playback receives XYZ positions as `[T,1,3]`. The simulator-specific state stays inside the environment. [Environment and trace contract](integration-guide.md#asset-environment-and-trace-connect-the-simulator)
 
 ### Connect the replacement asset to Tuning
 
-The following wiring uses `ReplacementSlidingEnvironment` as the name of the environment you implement with the selected simulator's API. Its constructor accepts the complete physical parameters, numerical settings, experiment settings, and scene configuration. Define this asset class and use its instance for the `asset` variable in the full assembly above.
+The following wiring uses `ReplacementSlidingEnvironment` as the name of the environment you implement with the selected simulator's API. Its constructor accepts the complete physical parameters, numerical settings, experiment settings, and scene configuration. Define this asset class and use its instance for the `asset` variable in the bundled run script.
 
 ```python
 from newton_calibration import Asset
@@ -402,7 +218,7 @@ For the same sliding task, use the reference X-position trajectories and physica
 
 ### Check the integration and adapt the physical task
 
-Run the baseline experiment first. Check parameter readback, observation times, channel order, units, and coordinate frames. Perturb friction and confirm that the intended material fields and trajectory change. Repeat runs with fresh environments to check state isolation, then export and reload a candidate and compare its response under the same conditions. Complete numerical qualification and held-out validation with the new backend. [Adapter checks](api-reference.md#contracts-to-check-during-integration)
+Run the baseline experiment first. Check parameter readback, observation times, channel order, units, and coordinate frames. Perturb friction and confirm that the intended material fields and trajectory change. Repeat runs with fresh environments to check state isolation, then export and reload a candidate and compare its response under the same conditions. Complete numerical qualification and held-out validation with the new backend. [Adapter checks](integration-guide.md#contracts-to-check-during-integration)
 
 For a cable, robot, or another object, also replace the scene, experiment inputs, and observation channels. Supply the corresponding `Evidence` and `Experiment` data, define its `Parameters` and `Template`, and choose scales, scoring rules, and validation thresholds for that task. The cable adapter demonstrates the mapping from continuum bending rigidity to discrete joint coefficients, together with measured static and dynamic observations. [Cable parameter registration](calibration-guide.md#cable-example-registering-measured-quantities-and-initial-assumptions)
 
@@ -434,4 +250,4 @@ You choose the physical task, provide evidence, and resolve experimental assumpt
 | Held-out prediction fails | Evidence coverage, boundary conditions, and model applicability |
 | Final checks are incomplete | Budget use and the saved termination reason |
 
-Use the method guide to decide whether the next step is a new measurement, a model change, a numerical change, or more search. Use the API reference for the corresponding member contract. [Residual diagnosis](calibration-guide.md#using-residuals-to-plan-the-next-iteration) · [Outcome reference](api-reference.md#stopping-reasons-acceptance-and-budgets)
+Use the method guide to decide whether the next step is a new measurement, a model change, a numerical change, or more search. Use the integration guide for the corresponding member contract. [Residual diagnosis](calibration-guide.md#using-residuals-to-plan-the-next-iteration) · [Outcome reference](integration-guide.md#stopping-reasons-acceptance-and-budgets)
