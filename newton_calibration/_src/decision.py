@@ -3,23 +3,43 @@
 
 """The sole authority for stopping or authorizing work."""
 
+from __future__ import annotations
+
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any
 
 from .data import DecisionResult
 
 
 @dataclass(frozen=True)
 class Decision:
-    max_trials: int = 512
-    max_rollouts: int = 10000
-    max_generations: int = 100
-    max_seconds: float = 300.0
-    target: float = 1e-5
-    patience: int | None = None
-    improvement_tolerance: float = 1e-10
+    """Before baseline, analysis, training, and validation work, ``Decision`` checks state
+    and budgets and returns ``DecisionResult(action, reason, batch_size=0)``. ``Tuning``
+    uses that decision to start the work or finish the run.
 
-    def __post_init__(self):
+    Budget limits are positive, ``target`` is finite and nonnegative, and enabled
+    ``patience`` is a positive batch count.
+    """
+
+    max_trials: int = 512
+    """Training-candidate limit. Baseline and analysis probes are recorded in their own phases."""
+    max_rollouts: int = 10000
+    """Episode limit across all phases, including scheduled failed or invalid candidates."""
+    max_generations: int = 100
+    """Training-batch limit, corresponding to generations for CMA-ES and chunks for GridSearch."""
+    max_seconds: float = 300.0
+    """Total wall-clock limit from preparation, handled through cooperative backend deadlines."""
+    target: float = 1e-5
+    """Stop search when the best feasible training objective reaches this value."""
+    patience: int | None = None
+    """Default ``None``. When enabled, detect stagnation from improvement across the specified
+    number of recent batches."""
+    improvement_tolerance: float = 1e-10
+    """Threshold for old best objective minus new best objective when patience is enabled."""
+
+    def __post_init__(self) -> None:
         if (
             min(self.max_trials, self.max_rollouts, self.max_generations) < 1
             or not math.isfinite(self.max_seconds)
@@ -30,7 +50,10 @@ class Decision:
         ):
             raise ValueError("invalid decision policy")
 
-    def next_action(self, state, request):
+    def next_action(self, state: Mapping[str, Any], request: Mapping[str, Any]) -> DecisionResult:
+        """``next_action(state, request)`` receives a read-only state snapshot and work
+        request, then returns ``action="continue"`` or ``"stop"``. Its ``reason`` enters
+        decision history."""
         if state["analysis_reports"].get("numerical", {}).get("passed") is False:
             return DecisionResult("stop", "numerical_config_unavailable")
         if state["fatal_error"]:
