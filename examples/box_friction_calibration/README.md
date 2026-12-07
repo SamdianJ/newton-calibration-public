@@ -30,6 +30,8 @@ The adapter assigns the candidate coefficient to `ShapeConfig.mu` on both the bo
 
 ## Parameter search and numerical checks
 
+The default wall-clock budget is 180 seconds, including final validation. On a slower CPU or with a cold Warp kernel cache, pass `--max-seconds 600` to allow ten minutes.
+
 The friction baseline is `0.15`, and a 41-level grid covers `[0.05, 0.65]`. Each candidate runs with a 1/480 s timestep, eight XPBD iterations, and float32 state. Numerical checks independently halve the timestep and double the iterations, at the initial qualification points and again at the selected candidate. The parameter readback relative tolerance is `1e-6` to accommodate float32 storage.
 
 The evidence scale is 0.03 m. The validator requires per-experiment RMSE at most 3 mm and maximum error at most 5 mm. The numerical tolerance corresponds to a maximum position change of 1.5 mm across each refinement. Its feature-space expression accounts for the two equally weighted training experiments and 41 samples in each. The search target is normalized mean squared error `0.005`.

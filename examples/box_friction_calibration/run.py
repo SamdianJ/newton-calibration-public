@@ -31,6 +31,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", type=Path, default=Path("workspace/newton-sliding"))
     parser.add_argument("--capacity", type=int, default=1, help="maximum number of concurrent CPU episodes")
+    parser.add_argument("--max-seconds", type=float, default=180.0, help="wall-clock budget including validation [s]")
     args = parser.parse_args()
 
     parameters = Parameters([Parameter("friction", bounds=(0.05, 0.65), baseline=0.15)])
@@ -96,7 +97,7 @@ def main():
             max_trials=41,
             max_rollouts=200,
             max_generations=6,
-            max_seconds=180.0,
+            max_seconds=args.max_seconds,
             target=0.005,
         ),
         validator=Validator(max_objective=0.01, max_error=1.0 / 6.0),

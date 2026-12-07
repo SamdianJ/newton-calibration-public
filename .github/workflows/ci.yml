@@ -41,7 +41,7 @@ jobs:
       - name: Install the locked Newton runtime
         run: uv sync --locked --python 3.12 --extra newton --extra cable --extra cma
       - name: Calibrate Newton box friction
-        run: uv run --no-sync -m examples.box_friction_calibration.run --workspace "$RUNNER_TEMP/newton-box-friction"
+        run: uv run --no-sync -m examples.box_friction_calibration.run --workspace "$RUNNER_TEMP/newton-box-friction" --max-seconds 600
       - name: Exercise the full suite with the pinned solver
         run: uv run --no-sync -m newton_calibration.tests
       - name: Construct the base cable stages
