@@ -62,7 +62,9 @@ See {py:class}`~newton_calibration.Evaluator`.
 
 See {py:class}`~newton_calibration.Optimizer`, {py:class}`~newton_calibration.GridSearch`, {py:class}`~newton_calibration.CMAES`, {py:class}`~newton_calibration.LevenbergMarquardt`, and {py:class}`~newton_calibration.BatchResult`.
 
-Choose by the shape of the problem. `GridSearch` maps a response over one or two parameters. `CMAES` searches globally and tolerates noise and several minima. `LevenbergMarquardt` uses the evaluator's features as least-squares residuals and needs `Evaluator(loss="squared_error")`. It suits smooth, deterministic simulations started near the solution, such as refining a calibration, and it usually needs far fewer evaluations there. It holds parameters that reach a bound on that bound, and it stops when a step no longer lowers the objective. Each of its batches has `parameters.dimension + 1` candidates, so it needs no batch size.
+Choose by the shape of the problem. `GridSearch` maps a response over one or two parameters. `CMAES` searches globally and tolerates noise and several minima. `LevenbergMarquardt` uses the evaluator's features as least-squares residuals and needs `Evaluator(loss="squared_error")`. It suits smooth, deterministic simulations started near the solution, such as refining a calibration, and it usually needs far fewer evaluations there. It holds parameters that reach a bound on that bound, and it stops when a step no longer lowers the objective.
+
+Each LM iteration starts with `parameters.dimension + 1` candidates for finite differences. By default, the step batch tries the same number of damping values. For example, `LevenbergMarquardt(num_damping_candidates=4)` tries four damping values per step batch, regardless of the search dimension. Each phase needs enough budget for its full batch. `Rollout.worlds` controls how many candidates a batch environment simulates at once.
 
 ## Decision controls budgets and stopping
 

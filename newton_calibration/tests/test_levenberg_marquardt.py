@@ -4,6 +4,7 @@
 """Bounded Levenberg-Marquardt: convergence, bounds, active set, failures and lifecycle use."""
 
 import unittest
+from dataclasses import replace
 
 import numpy as np
 
@@ -222,8 +223,40 @@ class TestLevenbergMarquardt(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "complete batch"):
             lm.ask(2)
 
+    def test_rejects_invalid_damping_counts(self):
+        """Require a positive integer for an explicit damping candidate count."""
+        for count in (0, -1, True, 2.5):
+            with self.subTest(count=count), self.assertRaisesRegex(ValueError, "num_damping_candidates"):
+                LevenbergMarquardt(num_damping_candidates=count)
+
 
 class TestLevenbergMarquardtTuning(TempPathTestCase):
+    def test_damping_count_only_changes_step_batches(self):
+        """Keep all Jacobian probes while varying the damping grid across chunked rollouts."""
+        for count in (None, 1, 5):
+            with self.subTest(count=count):
+                tuning = make_tuning("oscillator", self.tmp_path, optimizer="lm", batched=True, worlds=2)
+                tuning.optimizer = LevenbergMarquardt(num_damping_candidates=count)
+                result = tuning.run()
+                self.assertEqual(result.acceptance, "accepted", tuning.state.errors)
+                sizes = [len(b["trial_ids"]) for b in tuning.state.batch_history if b["purpose"] == "train"]
+                step_count = 3 if count is None else count
+                self.assertGreaterEqual(len(sizes), 4)
+                self.assertEqual(sizes, [3, step_count] * (len(sizes) // 2))
+                np.testing.assert_allclose(tuning.optimizer.lambdas, np.geomspace(1e-6, 1e3, step_count))
+
+    def test_budget_requires_a_complete_damping_batch(self):
+        """Stop before a partial step batch and run it when the remaining budget fits exactly."""
+        for budget, expected_sizes in ((6, [3]), (7, [3, 4])):
+            with self.subTest(budget=budget):
+                tuning = make_tuning("oscillator", self.tmp_path, optimizer="lm")
+                tuning.optimizer = LevenbergMarquardt(num_damping_candidates=4)
+                tuning.decision = replace(tuning.decision, max_trials=budget, target=0)
+                result = tuning.run()
+                self.assertEqual(result.termination_reason, "budget_exhausted")
+                sizes = [len(b["trial_ids"]) for b in tuning.state.batch_history if b["purpose"] == "train"]
+                self.assertEqual(sizes, expected_sizes)
+
     def test_oscillator_demo_recovers_the_true_parameters(self):
         """Run the full lifecycle with LM and recover the synthetic oscillator's parameters."""
         tuning = make_tuning("oscillator", self.tmp_path, optimizer="lm", capacity=1)
