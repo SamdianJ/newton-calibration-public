@@ -41,7 +41,7 @@ class Hinges(BatchEnvironment):
                 -1,
                 link,
                 axis=(0.0, 0.0, 1.0),
-                target_pos=settings["target"],
+                target_q=settings["target"],
                 target_ke=params[GAINS[0]],
                 target_kd=params[GAINS[1]],
                 damping=0.0,

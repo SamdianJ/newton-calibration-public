@@ -17,7 +17,8 @@ dependencies = ["numpy>=1.26"]
 
 [project.optional-dependencies]
 newton = [
-    "newton @ git+https://github.com/newton-physics/newton.git@d37f4d3d341ccce1e06a1dff21e9a054759b4855",
+    # Newton v1.8.0
+    "newton @ git+https://github.com/newton-physics/newton.git@425db81f01e402b51f96f560e154d529d645c6de",
     "warp-lang==1.17.0",
 ]
 cma = ["cma>=4,<5"]
