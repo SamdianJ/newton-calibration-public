@@ -136,8 +136,12 @@ bounds were re-centred on its candidate, which is the baseline of the archived r
 From the repository root, with NumPy (Python 3.11 or later):
 
 ```bash
-python -m examples.cable_3d_static.verify   # about 10 s on one core; CI runs it
+python -m examples.cable_3d_static.verify   # manual archive check, about 10 s on one core
+python -m unittest examples.cable_3d_static.tests  # manual tests; Newton test needs newton/cable extras
 ```
+
+This example is still under development. Its archive verification and tests are run manually,
+outside CI, until the model and evidence are ready to freeze.
 
 `verify` checks that the bundled data have the hash of the archived run, rebuilds the Tuning and
 requires the run's template, evidence, evaluation and baseline-asset identities, re-simulates every
@@ -291,5 +295,5 @@ reference rod); it does not change the fit. The cables are built with their clam
 - **Forward model.** The calibration and the gravity-free shapes use the NumPy reference rod in this
   directory, not the JAX reference rod of S2 (no JAX needed); for a straight 0.5 m cantilever the two
   agree to 0.01 mm. Newton runs only in the recorded deployment check: under gravity its statics stay
-  within 5.4 mm RMS of the reference but depend on the time step. CI does not run that check (no
-  GPU); it runs one 0.10 m take on the CPU with 0.5 s of settling.
+  within 5.4 mm RMS of the reference but depend on the time step. CI does not run this example.
+  The manual Newton test runs one 0.10 m take on the CPU with 0.5 s of settling.

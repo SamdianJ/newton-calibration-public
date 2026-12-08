@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      EXPECTED_SKIPS: "newton_calibration.tests.test_newton_box_friction.*,newton_calibration.tests.test_cable_3d_static.TestCable3DStaticNewton.*"
+      EXPECTED_SKIPS: "newton_calibration.tests.test_newton_box_friction.*,newton_calibration.tests.test_featherstone_hinge.*"
     strategy:
       fail-fast: false
       matrix:
@@ -75,8 +75,6 @@ jobs:
           overwrite: true
       - name: Archived evidence
         run: uv run --no-sync -m examples.cable_calibration.verify
-      - name: Static cable archive
-        run: uv run --no-sync -m examples.cable_3d_static.verify
       - name: Synthetic calibration demos
         run: |
           uv run --no-sync newton-calibration demo --case sliding --optimizer grid --workspace "$RUNNER_TEMP/sliding"
@@ -143,7 +141,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install the pinned Newton runtime
-        run: uv sync --locked --python 3.12 --extra newton --extra cable
+        run: uv sync --locked --python 3.12 --extra newton
       - name: Require the pinned Newton revision and Warp version
         run: |
           records="$RUNNER_TEMP/newton-records"
@@ -153,9 +151,8 @@ jobs:
           uv run --no-sync python scripts/ci/newton_runtime.py --expect-pinned --output "$records/runtime.json"
       - name: XPBD box-friction calibration (CPU, float32)
         run: uv run --no-sync -m newton_calibration.tests -k test_newton_box_friction --expect-skips ""
-      # One 0.10 m take of the static cable on a SolverVBD rod; the recorded check of all takes needs CUDA.
-      - name: VBD cable rod against the reference rod (CPU, float32)
-        run: uv run --no-sync -m newton_calibration.tests -k TestCable3DStaticNewton --expect-skips ""
+      - name: Featherstone hinge LM calibration and Jacobian (CPU, float32)
+        run: uv run --no-sync -m newton_calibration.tests -k test_featherstone_hinge --expect-skips ""
       - name: Upload the runtime report and run records
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1

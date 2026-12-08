@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 The Newton Developers
 # SPDX-License-Identifier: Apache-2.0
 
-"""Check the archived result without a calibration search (CLI; CI runs it).
+"""Check the archived result manually without a calibration search (CLI).
 
     python -m examples.cable_3d_static.verify [--workers N] [--takes N]
 
