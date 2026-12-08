@@ -184,6 +184,11 @@ check passes; `run.training_side_passed` distinguishes that from a failed numeri
 
 S2 (details and every run in [TUNING-SPEC.md](TUNING-SPEC.md)):
 
+![Rotating views of measured and predicted settled shapes at 0.30, 0.40 and 0.50 m for four clamp rolls](figures/static-rolls.gif)
+
+Each roll shows take 2 at all three lengths. The 0.40 m panel replays the final static consistency
+check at the recorded roll correction for that take.
+
 | Quantity | Value |
 |---|---|
 | Relaxed EI | 3.10e-3 N m² |
@@ -196,7 +201,11 @@ S2 (details and every run in [TUNING-SPEC.md](TUNING-SPEC.md)):
 
 S3 (details in TUNING-SPEC.md):
 
-![Height of the most distal well-tracked band after release, measured and predicted by the S3 model, for the take with the median training error at 0.30 m and at 0.50 m free length](figures/release.png)
+![Synchronized 0.30 and 0.50 m releases with measured and predicted band positions above the corresponding distal-band height traces](figures/release-bands.gif)
+
+Each panel shows the lower-median training take by 3D point RMS at its free length. The 0.30 m
+model continues to oscillate after the measured swing has mostly decayed. Playback runs at half
+speed, with missing measurements left blank. [Static height traces](figures/release.png).
 
 | Quantity | Value |
 |---|---|
