@@ -25,6 +25,7 @@ from .. import (
     Experiment,
     GridSearch,
     LevenbergMarquardt,
+    Optimizer,
     Parameter,
     Parameters,
     Play,
@@ -286,6 +287,7 @@ def make_tuning(
     )
     if optimizer is None:
         optimizer = "grid" if case == "sliding" else "cma_es"
+    strategy: Optimizer
     if optimizer == "grid":
         strategy = GridSearch(levels=41, batch_size=32)
     elif optimizer == "cma_es":

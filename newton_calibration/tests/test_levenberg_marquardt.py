@@ -5,10 +5,11 @@
 
 import unittest
 from dataclasses import replace
+from unittest.mock import patch
 
 import numpy as np
 
-from newton_calibration import BatchResult, LevenbergMarquardt
+from newton_calibration import BatchResult, Episode, Evaluator, LevenbergMarquardt, Parameter, Parameters
 from newton_calibration.examples import make_tuning
 from newton_calibration.tests.unittest_utils import TempPathTestCase
 
@@ -108,6 +109,81 @@ def _drive(
 
 
 class TestLevenbergMarquardt(unittest.TestCase):
+    def test_provided_physical_jacobian_in_reduced_log_coordinates(self):
+        """Map a weighted physical Jacobian into the active search space and keep the damping count."""
+        physical_jacobian = np.array([[2.0, -1.0], [1.0, 3.0], [0.0, 4.0]])
+
+        class ExactLM(LevenbergMarquardt):
+            def residual_jacobian(self, result: BatchResult) -> np.ndarray:
+                return physical_jacobian
+
+        space = Parameters([Parameter("a", (1.0, 9.0), 3.0, transform="log"), Parameter("b", (0.0, 2.0), 1.0)])
+        space.set_mapping([0.5, 0.5], np.array([[0.6], [0.8]]))
+        lm = ExactLM()
+        lm.initialize(space)
+        self.assertEqual(lm.batch_size, 1)
+        trials = lm.ask(1)
+        x = trials.search_values
+        values = space.decode(x)
+        features = values @ physical_jacobian.T
+        result = BatchResult(
+            trials.trial_ids,
+            x,
+            values,
+            (features**2).sum(axis=1),
+            np.zeros((1, 2)),
+            np.empty((1, 0)),
+            np.ones(1, dtype=bool),
+            features,
+            (),
+            {},
+            "train",
+        )
+        lm.tell(result)
+        expected = (space.decode(x + 1.0e-5) - space.decode(x - 1.0e-5)) @ physical_jacobian.T / 2.0e-5
+        np.testing.assert_allclose(lm.jacobian, expected.T, rtol=1.0e-8)
+        self.assertEqual(lm.batch_size, 2)
+        for invalid in (np.ones((1, 3)), np.full((3, 2), np.nan)):
+            with self.subTest(invalid=invalid), patch.object(lm, "residual_jacobian", return_value=invalid):
+                lm.initialize(space)
+                lm.ask(1)
+                with self.assertRaisesRegex(ValueError, "residual_jacobian"):
+                    lm.tell(result)
+
+    def test_timeout_does_not_hide_a_failed_probe(self):
+        """Keep evaluation failures fatal even when another probe times out."""
+        lm = LevenbergMarquardt()
+        lm.initialize(_UnitBox([0.2, 0.2]))
+        trials = lm.ask(3)
+        for status in ("numerical_failure", "completed", "timeout"):
+            with self.subTest(status=status):
+                episodes = tuple(
+                    Episode(t, "train", 0, s)
+                    for t, s in zip(trials.trial_ids, ("completed", "timeout", status), strict=True)
+                )
+                result = BatchResult(
+                    trials.trial_ids,
+                    trials.search_values,
+                    trials.search_values,
+                    np.array([1.0, np.inf, np.inf]),
+                    np.zeros((3, 2)),
+                    np.empty((3, 0)),
+                    np.array([True, False, False]),
+                    np.array([[1.0], [np.nan], [np.nan]]),
+                    episodes,
+                    {},
+                    "train",
+                )
+                if status == "timeout":
+                    lm.tell(result)
+                    self.assertEqual(lm.phase, "jacobian")
+                    self.assertEqual(lm.iterations, 0)
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "probes failed"):
+                        lm.tell(result)
+                lm.initialize(_UnitBox([0.2, 0.2]))
+                trials = lm.ask(3)
+
     def test_converges_on_a_curved_valley_inside_the_box(self):
         """Reach the minimum of a curved valley and report exhaustion there."""
         residual = lambda u: np.array([10.0 * (u[1] - u[0] ** 2), 0.6 - u[0]])  # noqa: E731
@@ -231,6 +307,25 @@ class TestLevenbergMarquardt(unittest.TestCase):
 
 
 class TestLevenbergMarquardtTuning(TempPathTestCase):
+    def test_jacobian_timeout_preserves_the_best_candidate(self):
+        """Stop at the time budget when the deadline expires in the first Jacobian batch."""
+        tuning = make_tuning("oscillator", self.tmp_path, optimizer="lm", batched=True)
+        tuning.evaluator = Evaluator()
+        execute = tuning.rollout.execute_batch
+        with patch("time.monotonic", return_value=0.0) as clock:
+
+            def expire_in_search(template, asset, trials, experiments, *, deadline):
+                if trials[0][0].startswith("trial-"):
+                    clock.return_value = deadline
+                return execute(template, asset, trials, experiments, deadline=deadline)
+
+            with patch.object(tuning.rollout, "execute_batch", side_effect=expire_in_search):
+                result = tuning.run()
+        self.assertEqual(result.termination_reason, "time_budget_exhausted", tuning.state.errors)
+        self.assertFalse(tuning.state.fatal_error)
+        self.assertIsNotNone(result.parameters)
+        self.assertEqual(tuning.optimizer.iterations, 0)
+
     def test_damping_count_only_changes_step_batches(self):
         """Keep all Jacobian probes while varying the damping grid across chunked rollouts."""
         for count in (None, 1, 5):
