@@ -26,7 +26,7 @@ Run these commands from the repository root. On Windows, activate `.venv\Scripts
 | Extra | Purpose |
 |---|---|
 | no extra | NumPy, GridSearch, LevenbergMarquardt, headless scoring and USDA export |
-| newton | Tested Newton revision and Warp version for the box friction and Featherstone hinge examples |
+| newton | Tested Newton revision and Warp version for the box friction example and optional Featherstone tests |
 | cma | CMA-ES optimizer |
 | gl | Pyglet playback of saved traces |
 | dev | Ruff, pre-commit and package build tools |
@@ -44,7 +44,7 @@ newton-calibration inspect workspace/oscillator/<run-id>
 
 Replace `<run-id>` with the created UTC timestamp/random-suffix directory. Sliding fits friction; the oscillator fits stiffness and damping against independently calculated analytical observations. `--optimizer lm` runs either case with `LevenbergMarquardt`; on the oscillator it reaches the target with 18 training candidates where CMA-ES uses 136.
 
-The [Featherstone hinge example](../examples/featherstone_hinge/README.md) fits two drive gains on synthetic Newton trajectories. It defaults to CMA-ES. Select `--optimizer lm` for batched finite differences or add `--jacobian warp` for automatic differentiation. Run `--compare` to measure all three on the same data.
+For a custom least-squares fit, `LevenbergMarquardt()` uses batched finite differences. Set `num_damping_candidates` to choose the step batch size independently. A differentiable model can supply a function with `LevenbergMarquardt(jacobian=fn)`. See the [Jacobian contract](integration-guide.md#optimizer-gridsearch-cmaes-and-levenbergmarquardt-propose-candidates).
 
 The workspace root is reusable. Every new Tuning instance allocates a new run directory and leaves earlier runs intact.
 
