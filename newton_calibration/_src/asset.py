@@ -25,90 +25,36 @@ class SimulationError(RuntimeError):
     """Expected physical failure, as distinct from an implementation/infrastructure error."""
 
 
-class Environment(ABC):
-    """``Environment`` owns the mutable simulation state for one candidate and experiment
-    and returns a ``Trace``."""
-
-    applied_parameters: dict[str, float]
-    """``applied_parameters`` reports the effective values, read back from fields actually
-    used in computation. Its key set must exactly match the combined fixed and search
-    parameter keys."""
-
-    @abstractmethod
-    def run(self, times: np.ndarray, *, seed: int, deadline: float | None) -> Trace:
-        """Return a Trace at requested observation times; obey the monotonic deadline.
-
-        ``run()`` samples at the requested ``times``. ``seed`` applies to the current repeat.
-        ``deadline`` is an absolute ``time.monotonic()`` deadline checked by the environment
-        at interruptible points.
-
-        Raise ``SimulationError`` for expected physical or numerical candidate failures and
-        ``TimeoutError`` for deadlines. The lifecycle records other exceptions as execution
-        errors and handles the failure. Include enough context to locate the model, input,
-        or numerical issue.
-        """
-
-    def close(self) -> None:  # noqa: B027
-        """``close()`` releases environment resources. ``Rollout`` calls it after execution."""
-
-
 class BatchEnvironment(ABC):
-    """Several candidates of one experiment, simulated together.
+    """Simulate one or more candidates for one experiment and repeat.
 
-    ``applied_parameters`` holds one mapping per member, read back from the model.
-
-    Both ``BatchEnvironment.applied_parameters`` and ``run(times, seed=..., deadline=...)``
-    results preserve candidate order.
+    Each batch owns fresh mutable state. Read back the effective fixed and search
+    parameters from the model in candidate order before running the simulation.
     """
 
     applied_parameters: Sequence[dict[str, float]]
+    """One mapping per member with exactly the fixed and search parameter keys."""
 
     @abstractmethod
     def run(self, times: np.ndarray, *, seed: int, deadline: float | None) -> Sequence[Trace | SimulationError]:
-        """Return one Trace per member at the requested times, in member order.
+        """Return one trace or physical failure per member, in candidate order.
 
-        A member that fails physically returns a SimulationError in its slot; the
-        other members still return their traces. An exception fails the whole batch.
-
-        Each successful batch member returns a ``Trace``. For a physical failure, return a
-        ``SimulationError`` instance in that member's slot. Raising an exception from the
-        batch call affects the entire current chunk.
+        Sample at the requested times [s] using the repeat's seed. Check the absolute
+        ``time.monotonic()`` deadline at interruptible points and raise ``TimeoutError``
+        when reached. Return a ``SimulationError`` in a failed member's slot to keep
+        other traces. Raising an exception fails the entire chunk.
         """
 
-    def close(self) -> None:
-        return None
+    def close(self) -> None:  # noqa: B027
+        """Release resources after execution, including on failure. Rollout calls this."""
 
 
-class _SingleMemberEnvironment(Environment):
-    """Expose a one-member batch through the single-environment interface."""
-
-    def __init__(self, batch: BatchEnvironment) -> None:
-        self._batch = batch
-
-    @property
-    def applied_parameters(self) -> dict[str, float]:
-        (parameters,) = self._batch.applied_parameters
-        return parameters
-
-    def run(self, times: np.ndarray, *, seed: int, deadline: float | None) -> Trace:
-        (result,) = self._batch.run(times, seed=seed, deadline=deadline)
-        if isinstance(result, SimulationError):
-            raise result
-        if not isinstance(result, Trace):
-            raise TypeError("batch member must return a Trace or SimulationError")
-        return result
-
-    def close(self) -> None:
-        self._batch.close()
-
-
-class Asset(ABC):  # noqa: B024 - downstream asset classes can declare their own abstract methods
+class Asset(ABC):
     """``Asset`` holds construction settings, baseline parameters, and parameter-binding
     logic. When adding a robot or material model, implement model construction, parameter
     application, initial-state reset, and observation readout in these classes.
 
-    An asset provides a simulator by implementing ``create_environment()``,
-    ``create_batch_environment()``, or both.
+    Implement ``create_batch_environment()`` for batches of any size, including one.
     """
 
     def __init__(self, baseline_parameters: Mapping[str, float], *, config: Mapping[str, Any] | None = None) -> None:
@@ -142,41 +88,18 @@ class Asset(ABC):  # noqa: B024 - downstream asset classes can declare their own
         """Identity of ``snapshot()``."""
         return identity(self.snapshot())
 
-    def create_environment(
-        self, template: Template, parameter_values: Mapping[str, float], experiment_settings: Mapping[str, Any]
-    ) -> Environment:
-        """One fresh environment, with the applied parameter values available for readback.
-
-        ``create_environment()`` receives merged fixed and candidate parameters, constructs
-        an independent model, solver, and state, and applies experiment boundaries and
-        initial conditions.
-
-        The default wraps a one-candidate batch. It raises ``NotImplementedError`` if
-        the asset implements neither environment factory.
-        """
-        batch = self.create_batch_environment(template, (parameter_values,), experiment_settings)
-        return _SingleMemberEnvironment(batch)
-
+    @abstractmethod
     def create_batch_environment(
         self,
         template: Template,
         parameter_values: Sequence[Mapping[str, float]],
         experiment_settings: Mapping[str, Any],
     ) -> BatchEnvironment:
-        """One fresh BatchEnvironment for a sequence of parameter mappings.
+        """Build a fresh batch for one experiment and repeat.
 
-        Rollout uses this when the asset overrides it; otherwise it creates one
-        environment per episode.
-
-        Overriding ``Asset.create_batch_environment(template, parameter_values,
-        experiment_settings)`` makes ``asset.supports_batch`` true and selects the batch
-        path. ``parameter_values`` is a sequence of complete parameter dictionaries.
+        Each mapping in ``parameter_values`` combines fixed and candidate parameters.
+        Apply the experiment's boundaries and initial conditions to every member.
         """
-        raise NotImplementedError
-
-    @property
-    def supports_batch(self) -> bool:
-        return type(self).create_batch_environment is not Asset.create_batch_environment
 
     def export(self, parameter_values: Mapping[str, float], path: str | os.PathLike[str]) -> Path:
         """Default export writes ``newton-calibration-asset/1`` JSON with the asset type,
@@ -195,9 +118,9 @@ class Asset(ABC):  # noqa: B024 - downstream asset classes can declare their own
 
     def reload(self, path: str | os.PathLike[str]) -> Self:
         """Calling ``reload(path)`` on the original asset returns an instance of the same type
-        with the candidate baseline. Its ``create_environment()`` must still construct fresh
-        mutable state. Subclasses that cache mutable models must handle rebuilding and
-        isolation."""
+        with the candidate baseline. Its ``create_batch_environment()`` must still construct
+        fresh mutable state. Subclasses that cache mutable models must handle rebuilding
+        and isolation."""
         data = json.loads(Path(path).read_text())
         if (
             data["schema"] != "newton-calibration-asset/1"
