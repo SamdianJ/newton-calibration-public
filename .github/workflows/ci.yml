@@ -142,7 +142,7 @@ jobs:
           python-version: "3.12"
       - name: Install the pinned Newton runtime
         run: uv sync --locked --python 3.12 --extra newton
-      - name: Require the pinned Newton revision and Warp version
+      - name: Require the pinned Newton and Warp releases
         run: |
           records="$RUNNER_TEMP/newton-records"
           mkdir -p "$records"
@@ -151,7 +151,7 @@ jobs:
           uv run --no-sync python scripts/ci/newton_runtime.py --expect-pinned --output "$records/runtime.json"
       - name: XPBD box-friction calibration (CPU, float32)
         run: uv run --no-sync -m newton_calibration.tests -k test_newton_box_friction --expect-skips ""
-      - name: Featherstone hinge LM calibration and Jacobian (CPU, float32)
+      - name: Run the existing Featherstone hinge tests (CPU)
         run: uv run --no-sync -m newton_calibration.tests -k test_featherstone_hinge --expect-skips ""
       - name: Upload the runtime report and run records
         if: ${{ !cancelled() }}

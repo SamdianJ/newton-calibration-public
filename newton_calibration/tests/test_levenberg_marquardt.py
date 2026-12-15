@@ -113,13 +113,13 @@ class TestLevenbergMarquardt(unittest.TestCase):
         """Map a weighted physical Jacobian into the active search space and keep the damping count."""
         physical_jacobian = np.array([[2.0, -1.0], [1.0, 3.0], [0.0, 4.0]])
 
-        class ExactLM(LevenbergMarquardt):
-            def residual_jacobian(self, result: BatchResult) -> np.ndarray:
-                return physical_jacobian
+        def residual_jacobian(result: BatchResult) -> np.ndarray:
+            self.assertEqual(len(result.trial_ids), 1)
+            return physical_jacobian
 
         space = Parameters([Parameter("a", (1.0, 9.0), 3.0, transform="log"), Parameter("b", (0.0, 2.0), 1.0)])
         space.set_mapping([0.5, 0.5], np.array([[0.6], [0.8]]))
-        lm = ExactLM()
+        lm = LevenbergMarquardt(jacobian=residual_jacobian)
         lm.initialize(space)
         self.assertEqual(lm.batch_size, 1)
         trials = lm.ask(1)
@@ -144,11 +144,23 @@ class TestLevenbergMarquardt(unittest.TestCase):
         np.testing.assert_allclose(lm.jacobian, expected.T, rtol=1.0e-8)
         self.assertEqual(lm.batch_size, 2)
         for invalid in (np.ones((1, 3)), np.full((3, 2), np.nan)):
-            with self.subTest(invalid=invalid), patch.object(lm, "residual_jacobian", return_value=invalid):
+            with self.subTest(invalid=invalid):
+                physical_jacobian = invalid
                 lm.initialize(space)
                 lm.ask(1)
-                with self.assertRaisesRegex(ValueError, "residual_jacobian"):
+                with self.assertRaisesRegex(ValueError, "jacobian"):
                     lm.tell(result)
+
+    def test_jacobian_source_selection(self):
+        """Select batched FD explicitly or by default and reject unsupported sources at construction."""
+        space = _UnitBox([0.2, 0.2])
+        for lm in (LevenbergMarquardt(), LevenbergMarquardt(jacobian="finite-difference")):
+            lm.initialize(space)
+            self.assertEqual(lm.batch_size, 3)
+            np.testing.assert_allclose(lm.ask(3).search_values, [[0.2, 0.2], [0.201, 0.2], [0.2, 0.201]])
+        for invalid in ("warp", None, 1):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "jacobian"):
+                LevenbergMarquardt(jacobian=invalid)
 
     def test_timeout_does_not_hide_a_failed_probe(self):
         """Keep evaluation failures fatal even when another probe times out."""
@@ -307,6 +319,21 @@ class TestLevenbergMarquardt(unittest.TestCase):
 
 
 class TestLevenbergMarquardtTuning(TempPathTestCase):
+    def test_tuning_runs_with_a_jacobian_closure(self):
+        """Pass a one-candidate training result to a closure through the normal Tuning lifecycle."""
+        seen = []
+
+        def jacobian(result: BatchResult) -> np.ndarray:
+            seen.append(result.trial_ids)
+            return np.zeros((result.features.shape[1], result.parameter_values.shape[1]))
+
+        tuning = make_tuning("oscillator", self.tmp_path, optimizer="lm")
+        tuning.optimizer = LevenbergMarquardt(jacobian=jacobian)
+        tuning.decision = replace(tuning.decision, max_trials=1, target=0)
+        result = tuning.run()
+        self.assertEqual(result.termination_reason, "budget_exhausted", tuning.state.errors)
+        self.assertEqual(seen, [("trial-00000-00000",)])
+
     def test_jacobian_timeout_preserves_the_best_candidate(self):
         """Stop at the time budget when the deadline expires in the first Jacobian batch."""
         tuning = make_tuning("oscillator", self.tmp_path, optimizer="lm", batched=True)

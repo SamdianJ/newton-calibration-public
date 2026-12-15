@@ -6,10 +6,10 @@
     python scripts/ci/newton_runtime.py --expect-pinned [--output runtime.json]
     python scripts/ci/newton_runtime.py --expect-revision SHA [--output runtime.json]
 
-``--expect-pinned`` requires the Newton revision and the Warp version of the ``newton`` extra in
-``pyproject.toml``. ``--expect-revision`` requires that Newton commit and accepts the Warp version
-that came with it. The revision is the commit that the installer recorded for the installed
-package, so an environment that fell back to another Newton fails here before any test runs.
+``--expect-pinned`` checks the exact Newton and Warp releases declared by the
+``newton`` extra. The locked install supplies the PyPI artifact hashes.
+``--expect-revision`` checks the Git commit recorded by the installer for the
+scheduled compatibility job, which uses the Warp version required by that commit.
 """
 
 import argparse
@@ -25,26 +25,28 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def pinned_runtime(pyproject: str) -> dict[str, str]:
-    """Return the Newton commit and Warp version declared by the ``newton`` extra."""
+def pinned_runtime(pyproject: str) -> dict[str, str | None]:
+    """Read the exact Newton and Warp release pins for the index installation."""
     requirements = tomllib.loads(pyproject)["project"]["optional-dependencies"]["newton"]
-    newton = [m[1] for r in requirements if (m := re.fullmatch(r"newton @ git\+https://\S+@([0-9a-f]{40})", r))]
-    warp = [m[1] for r in requirements if (m := re.fullmatch(r"warp-lang==(\S+)", r))]
+    newton = [m[1] for r in requirements if (m := re.fullmatch(r"newton==(\d+\.\d+\.\d+)", r))]
+    warp = [m[1] for r in requirements if (m := re.fullmatch(r"warp-lang==(\d+\.\d+\.\d+)", r))]
     if len(newton) != 1 or len(warp) != 1:
-        raise ValueError(f"the newton extra must pin one Newton commit and one Warp version: {requirements}")
-    return {"newton_revision": newton[0], "warp": warp[0]}
+        raise ValueError(f"the newton extra must pin exact Newton and Warp releases: {requirements}")
+    return {"newton": newton[0], "warp": warp[0], "newton_revision": None}
 
 
-def installed_revision(distribution: str) -> str:
-    """Return the Git commit recorded for an installed distribution."""
+def installed_revision(distribution: str) -> str | None:
+    """Return the Git revision or None for a package installed from an index."""
     record = importlib.metadata.distribution(distribution).read_text("direct_url.json")
-    commit = json.loads(record).get("vcs_info", {}).get("commit_id") if record else None
-    if not commit:
-        raise ValueError(f"{distribution} was not installed from a Git revision; its source cannot be verified")
-    return commit
+    if record is None:
+        return None
+    vcs = json.loads(record).get("vcs_info", {})
+    if vcs.get("vcs") != "git" or not vcs.get("commit_id"):
+        raise ValueError(f"{distribution} must come from an index or a Git revision")
+    return vcs["commit_id"]
 
 
-def mismatches(runtime: dict[str, str], expected: dict[str, str]) -> list[str]:
+def mismatches(runtime: dict[str, object], expected: dict[str, str | None]) -> list[str]:
     """Name every expected field that the runtime does not match."""
     return [
         f"{field}: expected {value}, found {runtime.get(field)}"

@@ -192,7 +192,7 @@ jobs:
               `- Calibration revision: \`${context.sha}\``,
               `- Run, logs and records: ${run}`,
               '',
-              'Pull requests are checked against the pinned Newton revision and are not blocked by this.',
+              'Pull requests use the pinned Newton release. This compatibility check runs separately.',
             ].join('\n');
             if (issue) {
               await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body });

@@ -11,7 +11,7 @@ Fit contact friction for a box simulated by Newton’s `SolverXPBD`, read the re
 
 ## Install
 
-From a repository checkout, use Python 3.11 or newer and install the `newton` extra. Its dependencies in `pyproject.toml` select the Newton revision and Warp version used to verify this example.
+From a repository checkout, use Python 3.11 or newer and install the `newton` extra. Its dependencies in `pyproject.toml` pin the Newton and Warp releases used to verify this example.
 
 ```bash
 python -m pip install -e ".[newton]"

@@ -18,7 +18,7 @@ python -m examples.box_friction_calibration.run --workspace workspace/newton-sli
 
 The example runs on the CPU. The first run compiles Warp kernels. The command prints acceptance, the stopping reason, fitted parameters, the run directory, and the released asset path. Exit code `0` means acceptance. A completed rejected or inconclusive run returns `1`.
 
-The checked environment uses Linux x86_64, Python 3.12, Newton `1.8.0` at revision `425db81f01e402b51f96f560e154d529d645c6de`, and Warp `1.17.0`. The `newton` extra records these versions in `pyproject.toml` so the installation command selects the tested runtime. [Example dependencies](../../pyproject.toml) · [Newton source revision](https://github.com/newton-physics/newton/commit/425db81f01e402b51f96f560e154d529d645c6de)
+The checked environment uses Linux x86_64, Python 3.12, [Newton `1.8.0`](https://pypi.org/project/newton/1.8.0/), and Warp `1.17.0`. The `newton` extra pins both PyPI releases in `pyproject.toml`. [Example dependencies](../../pyproject.toml) · [Newton source revision](https://github.com/newton-physics/newton/commit/425db81f01e402b51f96f560e154d529d645c6de)
 
 ## Model and synthetic evidence
 

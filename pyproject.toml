@@ -17,8 +17,7 @@ dependencies = ["numpy>=1.26"]
 
 [project.optional-dependencies]
 newton = [
-    # Newton v1.8.0
-    "newton @ git+https://github.com/newton-physics/newton.git@425db81f01e402b51f96f560e154d529d645c6de",
+    "newton==1.8.0",
     "warp-lang==1.17.0",
 ]
 cma = ["cma>=4,<5"]
@@ -78,10 +77,6 @@ wheel-exclude = ["newton_calibration/tests"]
 
 [tool.ruff]
 extend = "ruff-newton.toml"
-
-[tool.typos.default]
-# Run and archive identities are 20 hexadecimal digits (newton_calibration identity()).
-extend-ignore-re = ["\\b[0-9a-f]{20}\\b"]
 
 [tool.coverage.run]
 source = ["newton_calibration"]

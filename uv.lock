@@ -632,9 +632,12 @@ wheels = [
 [[package]]
 name = "newton"
 version = "1.8.0"
-source = { git = "https://github.com/newton-physics/newton.git?rev=425db81f01e402b51f96f560e154d529d645c6de#425db81f01e402b51f96f560e154d529d645c6de" }
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "warp-lang" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0f/c9/699c3df965c558e28a786906ba00bb24c182880fa2b5e21e78627ef0008e/newton-1.8.0-py3-none-any.whl", hash = "sha256:f17435c1a8bc6451acd5306ce00e296e7c6931eb8b9d9d61e44e876b2cd9caa2", size = 8609387, upload-time = "2026-11-11T15:50:49.648Z" },
 ]
 
 [[package]]
@@ -684,7 +687,7 @@ requires-dist = [
     { name = "cma", marker = "extra == 'cma'", specifier = ">=4,<5" },
     { name = "coverage", extras = ["toml"], marker = "extra == 'dev'", specifier = ">=7.8.0" },
     { name = "myst-parser", marker = "extra == 'docs'", specifier = ">=3.0.1" },
-    { name = "newton", marker = "extra == 'newton'", git = "https://github.com/newton-physics/newton.git?rev=425db81f01e402b51f96f560e154d529d645c6de" },
+    { name = "newton", marker = "extra == 'newton'", specifier = "==1.8.0" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=4,<5" },
     { name = "pydata-sphinx-theme", marker = "extra == 'docs'", specifier = ">=0.16.1" },
