@@ -21,6 +21,7 @@ API Reference
    Evidence
    Experiment
    GridSearch
+   LevenbergMarquardt
    Optimizer
    Parameter
    Parameters
