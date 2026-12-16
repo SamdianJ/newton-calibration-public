@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      EXPECTED_SKIPS: "newton_calibration.tests.test_newton_box_friction.*,newton_calibration.tests.test_featherstone_hinge.*"
+      EXPECTED_SKIPS: "newton_calibration.tests.test_newton_box_friction.*,newton_calibration.tests.test_featherstone_hinge.*,newton_calibration.tests.test_actuator_newton.*"
     strategy:
       fail-fast: false
       matrix:
@@ -46,10 +46,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Install CPU dependencies
-        run: uv sync --locked --python "${{ matrix.python }}" --extra cma --extra cable --extra usd --extra dev
+        run: uv sync --locked --python "${{ matrix.python }}" --extra cma --extra cable --extra actuator --extra usd --extra dev
       - name: Repository checks
         run: uv run --no-sync pre-commit run --all-files
-      # Newton is not installed here; the newton job runs those tests. Any other skip fails.
+      # The newton job covers XPBD and Featherstone. The actuator integration test requires CUDA.
       - name: Core behavior
         if: matrix.python != '3.12'
         run: uv run --no-sync -m newton_calibration.tests --expect-skips "$EXPECTED_SKIPS"

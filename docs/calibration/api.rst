@@ -36,3 +36,17 @@ API Reference
    Tuning
    TuningResult
    Validator
+
+Source files
+------------
+
+.. currentmodule:: newton_calibration.sources
+
+.. autosummary::
+   :toctree: _generated
+   :nosignatures:
+
+   FileSource
+   FileSourceHuggingFace
+   FileSourceLocal
+   file_sha256
