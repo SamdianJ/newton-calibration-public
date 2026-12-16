@@ -14,6 +14,7 @@ import math
 import os
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -63,6 +64,8 @@ class TestNewtonBoxFriction(unittest.TestCase):
             cls.addClassCleanup(directory.cleanup)
             workspace = directory.name
         cls.tuning = cls.case.build_tuning(Path(workspace) / "box-friction")
+        # Cold Warp compilation and CPU simulation can exceed the example's 180 s on hosted runners.
+        cls.tuning.decision = replace(cls.tuning.decision, max_seconds=600.0)
         cls.result = cls.tuning.run()
         cls.run_directory = Path(cls.result.run_directory)
         cls.state = json.loads((cls.run_directory / "run_state.json").read_text())
