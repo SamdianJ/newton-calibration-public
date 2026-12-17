@@ -140,8 +140,7 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
-  # A failed scheduled run opens one issue, or comments on the open one, and assigns
-  # the triage accounts. The next passing scheduled run closes it.
+  # Report the first failure only. The next passing scheduled run closes the issue.
   report:
     needs: compat
     if: ${{ !cancelled() && github.event_name == 'schedule' && needs.compat.result != 'skipped' }}
@@ -155,7 +154,7 @@ jobs:
         with:
           egress-policy: audit
 
-      - name: Open, update or close the compatibility issue
+      - name: Open or close the compatibility issue
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd  # v8.0.0
         env:
           RESULT: ${{ needs.compat.result }}
@@ -184,6 +183,8 @@ jobs:
               return;
             }
 
+            if (issue) return;
+
             const body = [
               `The scheduled check against Newton main ended as \`${RESULT}\`.`,
               '',
@@ -194,9 +195,5 @@ jobs:
               '',
               'Pull requests use the pinned Newton release. This compatibility check runs separately.',
             ].join('\n');
-            if (issue) {
-              await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body });
-              return;
-            }
             const assignees = TRIAGE.split(',').map((login) => login.trim()).filter(Boolean);
             await github.rest.issues.create({ ...context.repo, title, body, assignees });
